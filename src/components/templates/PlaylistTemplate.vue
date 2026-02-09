@@ -1,0 +1,187 @@
+<template>
+  <div class="playlist-template bg-gradient-to-br from-green-900/30 to-black rounded-3xl p-8 shadow-2xl">
+    <div class="max-w-3xl mx-auto">
+      <!-- Spotify-like Header -->
+      <div class="flex items-center space-x-4 mb-8">
+        <div class="w-16 h-16 bg-gradient-to-br from-green-500 to-green-700 rounded-full flex items-center justify-center text-3xl">
+          💕
+        </div>
+        <div>
+          <h2 class="text-3xl font-bold">Playlist : Mes Feelings</h2>
+          <p class="text-gray-400">Par {{ declaration.isAnonymous ? 'Quelqu\'un de spécial' : declaration.senderName }}</p>
+        </div>
+      </div>
+
+      <!-- Cover Art -->
+      <div class="bg-gradient-to-br from-pink-500 via-purple-500 to-blue-500 rounded-2xl h-64 mb-8 flex items-center justify-center relative overflow-hidden">
+        <div class="absolute inset-0 bg-black/20"></div>
+        <div class="relative z-10 text-center">
+          <h3 class="text-5xl font-bold mb-2">Pour</h3>
+          <h2 class="text-6xl font-bold">{{ declaration.recipientName }}</h2>
+        </div>
+        
+        <!-- Equalizer animation -->
+        <div class="absolute bottom-4 left-4 right-4 flex justify-center space-x-1">
+          <div v-for="i in 20" :key="i" 
+            class="w-1 bg-white/60 rounded-full animate-equalizer"
+            :style="{ 
+              height: `${20 + Math.random() * 40}px`,
+              animationDelay: `${i * 0.1}s` 
+            }"
+          ></div>
+        </div>
+      </div>
+
+      <!-- Tracks (reasons) -->
+      <div class="space-y-2 mb-8">
+        <div
+          v-for="(track, index) in tracks"
+          :key="index"
+          @click="playTrack(index)"
+          :class="[
+            'flex items-center space-x-4 p-4 rounded-xl cursor-pointer transition-all',
+            currentTrack === index 
+              ? 'bg-green-600/30 border-2 border-green-500' 
+              : 'hover:bg-white/5'
+          ]"
+        >
+          <div class="text-gray-400 w-8 text-center font-mono">
+            {{ String(index + 1).padStart(2, '0') }}
+          </div>
+          <div class="flex-1">
+            <div class="font-semibold">{{ track.title }}</div>
+            <div class="text-sm text-gray-400">{{ track.artist }}</div>
+          </div>
+          <div class="text-gray-400 font-mono text-sm">
+            {{ track.duration }}
+          </div>
+          <div v-if="currentTrack === index" class="text-green-500">
+            <span class="text-2xl animate-pulse">▶️</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Message -->
+      <div class="glassmorphism rounded-2xl p-6 border border-green-500/30 mb-6">
+        <p class="text-lg whitespace-pre-wrap">{{ declaration.message }}</p>
+      </div>
+
+      <!-- Emojis -->
+      <div v-if="declaration.emojis && declaration.emojis.length > 0" class="flex justify-center gap-3 mb-6">
+        <span v-for="(emoji, i) in declaration.emojis" :key="i" class="text-4xl">
+          {{ emoji }}
+        </span>
+      </div>
+
+      <!-- Player Controls -->
+      <div class="glassmorphism rounded-2xl p-6 border border-white/10">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex-1">
+            <div class="text-sm text-gray-400">En écoute</div>
+            <div class="font-semibold">{{ tracks[currentTrack]?.title || 'Sélectionne une track' }}</div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-center space-x-6">
+          <button @click="previousTrack" class="hover:scale-110 transition-transform">
+            <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M8.445 14.832A1 1 0 0010 14v-2.798l5.445 3.63A1 1 0 0017 14V6a1 1 0 00-1.555-.832L10 8.798V6a1 1 0 00-1.555-.832l-6 4a1 1 0 000 1.664l6 4z" />
+            </svg>
+          </button>
+
+          <button @click="togglePlay" class="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center hover:scale-110 transition-transform">
+            <svg v-if="!playing" class="w-8 h-8" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+            </svg>
+            <svg v-else class="w-8 h-8" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+            </svg>
+          </button>
+
+          <button @click="nextTrack" class="hover:scale-110 transition-transform">
+            <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M4.555 5.168A1 1 0 003 6v8a1 1 0 001.555.832L10 11.202V14a1 1 0 001.555.832l6-4a1 1 0 000-1.664l-6-4A1 1 0 0010 6v2.798l-5.445-3.63z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed } from 'vue'
+
+const props = defineProps({
+  declaration: {
+    type: Object,
+    required: true
+  },
+  previewMode: {
+    type: Boolean,
+    default: false
+  }
+})
+
+const currentTrack = ref(0)
+const playing = ref(false)
+
+// Générer des "tracks" à partir du message
+const tracks = computed(() => {
+  const reasons = props.declaration.message.split('\n').filter(r => r.trim())
+  
+  if (reasons.length <= 1) {
+    // Si pas assez de lignes, créer des tracks génériques
+    return [
+      { title: 'Tu es incroyable', artist: 'Mes Pensées', duration: '3:45' },
+      { title: 'Ton sourire', artist: 'Mes Souvenirs', duration: '4:12' },
+      { title: 'Ton rire', artist: 'Mon Bonheur', duration: '3:58' },
+      { title: props.declaration.message.substring(0, 50), artist: 'Mon Cœur', duration: '5:00' }
+    ]
+  }
+  
+  return reasons.map((reason, i) => ({
+    title: reason.substring(0, 50) + (reason.length > 50 ? '...' : ''),
+    artist: 'Raison #' + (i + 1),
+    duration: `${3 + Math.floor(Math.random() * 3)}:${String(Math.floor(Math.random() * 60)).padStart(2, '0')}`
+  }))
+})
+
+function playTrack(index) {
+  currentTrack.value = index
+  playing.value = true
+}
+
+function togglePlay() {
+  playing.value = !playing.value
+}
+
+function nextTrack() {
+  if (currentTrack.value < tracks.value.length - 1) {
+    currentTrack.value++
+    playing.value = true
+  }
+}
+
+function previousTrack() {
+  if (currentTrack.value > 0) {
+    currentTrack.value--
+    playing.value = true
+  }
+}
+</script>
+
+<style scoped>
+@keyframes equalizer {
+  0%, 100% {
+    transform: scaleY(0.5);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-equalizer {
+  animation: equalizer 1s ease-in-out infinite;
+}
+</style>

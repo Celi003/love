@@ -1,0 +1,82 @@
+@import 'tailwindcss/base';
+@import 'tailwindcss/components';
+@import 'tailwindcss/utilities';
+
+@layer base {
+  body {
+    @apply bg-dark-bg text-white font-inter;
+  }
+  
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-poppins font-bold;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply bg-gradient-to-r from-magenta to-violet-electric text-white px-8 py-4 rounded-full font-semibold transition-all duration-300 shadow-lg hover:shadow-2xl hover:-translate-y-1;
+  }
+  
+  .btn-secondary {
+    @apply bg-violet-electric/10 border-2 border-violet-electric text-violet-electric px-8 py-4 rounded-full font-semibold backdrop-blur-lg transition-all duration-300 hover:bg-violet-electric hover:text-white;
+  }
+  
+  .card {
+    @apply bg-gradient-to-br from-dark-secondary to-dark-bg border border-violet-electric/20 rounded-2xl p-6 transition-all duration-300 hover:border-violet-electric hover:-translate-y-1 hover:shadow-xl hover:shadow-violet-electric/30;
+  }
+  
+  .input-field {
+    @apply bg-white/5 border-2 border-violet-electric/30 rounded-xl px-5 py-3.5 text-white transition-all duration-200 focus:border-violet-electric focus:ring-4 focus:ring-violet-electric/10 focus:outline-none;
+  }
+  
+  .glassmorphism {
+    @apply bg-white/5 backdrop-blur-xl border border-white/10;
+  }
+}
+
+@layer utilities {
+  .text-gradient {
+    @apply bg-gradient-to-r from-magenta via-violet-electric to-cyan-bright bg-clip-text text-transparent;
+  }
+  
+  .glow-effect {
+    box-shadow: 0 0 20px rgba(131, 56, 236, 0.5);
+  }
+  
+  .neon-border {
+    border: 2px solid;
+    border-image: linear-gradient(135deg, #FF006E, #8338EC, #06FFF0) 1;
+  }
+}
+
+/* Animations personnalisées */
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(131, 56, 236, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 40px rgba(255, 0, 110, 0.8);
+  }
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+/* Scrollbar custom */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0F0F1E;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #8338EC, #FF006E);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #FF006E, #8338EC);
+}
