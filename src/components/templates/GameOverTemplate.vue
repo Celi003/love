@@ -1,45 +1,45 @@
 <template>
-  <div class="game-template bg-gradient-to-br from-purple-900/30 to-indigo-900/30 rounded-3xl p-8 shadow-2xl relative overflow-hidden">
+  <div class="game-template bg-gradient-to-br from-purple-900/30 to-indigo-900/30 rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 shadow-2xl relative overflow-hidden">
     <!-- Pixel art background -->
     <div class="absolute inset-0 opacity-10 pixelated"></div>
 
     <div class="max-w-3xl mx-auto relative z-10">
       <!-- Game Header -->
-      <div class="text-center mb-8 pixel-font">
-        <div class="inline-block bg-black/70 border-4 border-white px-8 py-4 rounded-lg mb-4">
-          <h2 class="text-3xl font-bold text-yellow-400">
+      <div class="text-center mb-4 sm:mb-6 md:mb-8 pixel-font">
+        <div class="inline-block bg-black/70 border-2 sm:border-4 border-white px-4 sm:px-6 md:px-8 py-2 sm:py-3 md:py-4 rounded-lg mb-3 sm:mb-4">
+          <h2 class="text-xl sm:text-2xl md:text-3xl font-bold text-yellow-400">
             ❤️ LOVE QUEST ❤️
           </h2>
         </div>
-        <p class="text-xl text-cyan-300">
+        <p class="text-base sm:text-lg md:text-xl text-cyan-300">
           Joueur : {{ declaration.recipientName }}
         </p>
       </div>
 
       <!-- Game Screen -->
-      <div class="bg-black/80 border-8 border-gray-700 rounded-2xl p-8 mb-8 pixel-border">
+      <div class="bg-black/80 border-4 sm:border-6 md:border-8 border-gray-700 rounded-xl sm:rounded-2xl p-4 sm:p-6 md:p-8 mb-4 sm:mb-6 md:mb-8 pixel-border">
         <!-- Level indicator -->
-        <div class="flex justify-between items-center mb-6">
+        <div class="flex justify-between items-center mb-4 sm:mb-6">
           <div class="flex items-center space-x-2">
-            <span class="text-2xl">❤️</span>
+            <span class="text-xl sm:text-2xl">❤️</span>
             <div class="flex space-x-1">
-              <div v-for="i in 3" :key="i" class="w-8 h-8 bg-red-500 pixel-heart"></div>
+              <div v-for="i in 3" :key="i" class="w-6 h-6 sm:w-8 sm:h-8 bg-red-500 pixel-heart"></div>
             </div>
           </div>
-          <div class="text-yellow-400 pixel-font text-xl">
+          <div class="text-yellow-400 pixel-font text-sm sm:text-base md:text-xl">
             LEVEL: {{ currentLevel }}/{{ totalLevels }}
           </div>
         </div>
 
         <!-- Challenge/Message based on level -->
-        <div class="bg-purple-900/50 border-4 border-purple-500 rounded-xl p-6 mb-6 min-h-[200px] flex items-center justify-center">
+        <div class="bg-purple-900/50 border-2 sm:border-4 border-purple-500 rounded-lg sm:rounded-xl p-4 sm:p-6 mb-4 sm:mb-6 min-h-[150px] sm:min-h-[200px] flex items-center justify-center">
           <div class="text-center">
             <transition name="fade" mode="out-in">
               <div :key="currentLevel">
-                <h3 class="text-2xl font-bold text-yellow-300 mb-4 pixel-font">
+                <h3 class="text-lg sm:text-xl md:text-2xl font-bold text-yellow-300 mb-3 sm:mb-4 pixel-font">
                   {{ challenges[currentLevel - 1].title }}
                 </h3>
-                <p class="text-lg text-white whitespace-pre-wrap">
+                <p class="text-sm sm:text-base md:text-lg text-white whitespace-pre-wrap">
                   {{ challenges[currentLevel - 1].message }}
                 </p>
               </div>
@@ -48,13 +48,13 @@
         </div>
 
         <!-- Progress Bar -->
-        <div class="mb-6">
-          <div class="bg-gray-800 h-8 rounded-full overflow-hidden border-4 border-gray-600">
+        <div class="mb-4 sm:mb-6">
+          <div class="bg-gray-800 h-6 sm:h-8 rounded-full overflow-hidden border-2 sm:border-4 border-gray-600">
             <div 
               class="bg-gradient-to-r from-green-500 to-cyan-500 h-full transition-all duration-500 flex items-center justify-end pr-2"
               :style="{ width: `${progress}%` }"
             >
-              <span v-if="progress > 20" class="text-white font-bold pixel-font text-sm">
+              <span v-if="progress > 20" class="text-white font-bold pixel-font text-xs sm:text-sm">
                 {{ progress }}%
               </span>
             </div>
@@ -66,22 +66,22 @@
           <button
             v-if="currentLevel < totalLevels"
             @click="nextLevel"
-            class="bg-yellow-500 hover:bg-yellow-400 text-black font-black px-12 py-4 rounded-lg text-xl pixel-font border-4 border-yellow-600 transform hover:scale-105 transition-all active:scale-95"
+            class="bg-yellow-500 hover:bg-yellow-400 text-black font-black px-6 sm:px-8 md:px-12 py-3 sm:py-3.5 md:py-4 rounded-lg text-base sm:text-lg md:text-xl pixel-font border-2 sm:border-4 border-yellow-600 transform hover:scale-105 transition-all active:scale-95"
           >
             ▶ CONTINUER
           </button>
           <button
             v-else-if="currentLevel === totalLevels && !gameCompleted"
             @click="completeGame"
-            class="bg-green-500 hover:bg-green-400 text-white font-black px-12 py-4 rounded-lg text-xl pixel-font border-4 border-green-600 transform hover:scale-105 transition-all active:scale-95 animate-pulse"
+            class="bg-green-500 hover:bg-green-400 text-white font-black px-6 sm:px-8 md:px-12 py-3 sm:py-3.5 md:py-4 rounded-lg text-base sm:text-lg md:text-xl pixel-font border-2 sm:border-4 border-green-600 transform hover:scale-105 transition-all active:scale-95 animate-pulse"
           >
             ⭐ DÉBLOQUER LE MESSAGE
           </button>
         </div>
 
         <!-- Emojis -->
-        <div v-if="declaration.emojis && declaration.emojis.length > 0" class="flex justify-center gap-4 mt-6">
-          <span v-for="(emoji, i) in declaration.emojis" :key="i" class="text-4xl bounce-emoji" :style="{ animationDelay: `${i * 0.2}s` }">
+        <div v-if="declaration.emojis && declaration.emojis.length > 0" class="flex justify-center gap-2 sm:gap-4 mt-4 sm:mt-6">
+          <span v-for="(emoji, i) in declaration.emojis" :key="i" class="text-2xl sm:text-3xl md:text-4xl bounce-emoji" :style="{ animationDelay: `${i * 0.2}s` }">
             {{ emoji }}
           </span>
         </div>
@@ -90,27 +90,27 @@
       <!-- Final Message (Game Completed) -->
       <transition name="victory">
         <div v-if="gameCompleted" class="text-center">
-          <div class="bg-gradient-to-r from-yellow-500 via-pink-500 to-purple-500 p-1 rounded-2xl mb-4 animate-pulse">
-            <div class="bg-black/90 rounded-2xl p-8">
-              <h3 class="text-4xl font-bold text-yellow-300 mb-4 pixel-font">
+          <div class="bg-gradient-to-r from-yellow-500 via-pink-500 to-purple-500 p-1 rounded-xl sm:rounded-2xl mb-4 animate-pulse">
+            <div class="bg-black/90 rounded-xl sm:rounded-2xl p-4 sm:p-6 md:p-8">
+              <h3 class="text-2xl sm:text-3xl md:text-4xl font-bold text-yellow-300 mb-3 sm:mb-4 pixel-font">
                 🎉 NIVEAU COMPLÉTÉ ! 🎉
               </h3>
-              <p class="text-xl text-white mb-4">
+              <p class="text-base sm:text-lg md:text-xl text-white mb-3 sm:mb-4">
                 Message débloqué par {{ declaration.recipientName }}
               </p>
-              <p v-if="!declaration.isAnonymous && declaration.senderName" class="text-2xl text-gradient font-bold">
+              <p v-if="!declaration.isAnonymous && declaration.senderName" class="text-lg sm:text-xl md:text-2xl text-gradient font-bold">
                 De : {{ declaration.senderName }} ❤️
               </p>
-              <p v-else class="text-2xl text-gradient font-bold">
+              <p v-else class="text-lg sm:text-xl md:text-2xl text-gradient font-bold">
                 De : Quelqu'un de spécial 🎭
               </p>
             </div>
           </div>
           
           <!-- 8-bit music indicator -->
-          <div v-if="declaration.music && declaration.music !== 'none'" class="inline-flex items-center space-x-2 bg-black/70 px-6 py-3 rounded-full border-2 border-cyan-400">
-            <span class="text-xl animate-pulse">🎵</span>
-            <span class="text-cyan-400 pixel-font">8-BIT MUSIC ON</span>
+          <div v-if="declaration.music && declaration.music !== 'none'" class="inline-flex items-center space-x-2 bg-black/70 px-4 sm:px-6 py-2 sm:py-3 rounded-full border-2 border-cyan-400">
+            <span class="text-lg sm:text-xl animate-pulse">🎵</span>
+            <span class="text-cyan-400 pixel-font text-sm sm:text-base">8-BIT MUSIC ON</span>
           </div>
         </div>
       </transition>
