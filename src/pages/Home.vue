@@ -14,7 +14,7 @@
           </div>
 
           <h1 class="text-5xl md:text-7xl font-bold mb-6 animate-fade-in">
-            Déclare ta flemme <br />
+            Déclare ta flamme <br />
             <span class="text-gradient">sans stress 💘</span>
           </h1>
 
