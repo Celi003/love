@@ -5,11 +5,13 @@
 
 const STORAGE_KEY = 'shoot_love_stats_booster'
 const INCREMENT_INTERVAL = 10 * 60 * 1000 // 10 minutes en millisecondes
-const BASE_COUNT = 5 // Nombre de base pour démarrer
+const BASE_TODAY_COUNT = 5 // Compteur du jour démarre à 5
+const BASE_TOTAL_COUNT = 5 // Total déclarations démarre à 150
+const SUCCESS_RATE = 73 // Taux de succès fixe à 73%
 
 /**
  * Récupère le boost actuel des statistiques
- * @returns {number} Le nombre à ajouter aux stats réelles
+ * @returns {Object} Le boost pour aujourd'hui et le total
  */
 export function getStatsBoost() {
   try {
@@ -21,19 +23,27 @@ export function getStatsBoost() {
       const elapsedTime = now - data.startTime
       const incrementsSinceStart = Math.floor(elapsedTime / INCREMENT_INTERVAL)
       
-      return BASE_COUNT + incrementsSinceStart
+      return {
+        todayBoost: BASE_TODAY_COUNT + incrementsSinceStart,
+        totalBoost: BASE_TOTAL_COUNT + incrementsSinceStart
+      }
     } else {
       // Première initialisation
       const data = {
-        startTime: now,
-        baseCount: BASE_COUNT
+        startTime: now
       }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
-      return BASE_COUNT
+      return {
+        todayBoost: BASE_TODAY_COUNT,
+        totalBoost: BASE_TOTAL_COUNT
+      }
     }
   } catch (error) {
     console.error('Error getting stats boost:', error)
-    return BASE_COUNT
+    return {
+      todayBoost: BASE_TODAY_COUNT,
+      totalBoost: BASE_TOTAL_COUNT
+    }
   }
 }
 
@@ -47,11 +57,11 @@ export function applyStatsBoost(stats) {
   
   return {
     ...stats,
-    totalDeclarations: (stats.totalDeclarations || 0) + boost,
-    todayCount: stats.todayCount || 0, // On ne booste pas le compteur du jour
+    totalDeclarations: (stats.totalDeclarations || 0) + boost.totalBoost,
+    todayCount: (stats.todayCount || 0) + boost.todayBoost,
     openRate: stats.openRate || 0,
     responseRate: stats.responseRate || 0,
-    successRate: stats.successRate || 0
+    successRate: SUCCESS_RATE // Toujours 73%
   }
 }
 
