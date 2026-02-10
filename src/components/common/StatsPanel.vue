@@ -110,6 +110,7 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import { fetchStats, fetchTopTemplates } from '@/services/api'
 import { TEMPLATES } from '@/utils/constants'
+import { applyStatsBoost } from '@/utils/statsBooster'
 
 const selectedPeriod = ref('week')
 const loading = ref(true)
@@ -154,7 +155,8 @@ async function loadStats() {
       fetchTopTemplates()
     ])
     
-    stats.value = statsData
+    const boostedStats = applyStatsBoost(statsData)
+    stats.value = boostedStats
     topTemplates.value = templatesData
   } catch (error) {
     console.error('Error loading stats:', error)

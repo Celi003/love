@@ -166,6 +166,7 @@ import Footer from '@/components/layout/Footer.vue'
 import Button from '@/components/common/Button.vue'
 import { TEMPLATES } from '@/utils/constants'
 import { fetchStats } from '@/services/api'
+import { applyStatsBoost } from '@/utils/statsBooster'
 
 const templates = TEMPLATES
 
@@ -223,10 +224,12 @@ onUnmounted(() => {
 async function loadStats() {
   try {
     const realStats = await fetchStats()
+    const boostedStats = applyStatsBoost(realStats)
+    
     stats.value = {
-      todayCount: realStats.todayCount,
-      successRate: realStats.successRate,
-      totalDeclarations: realStats.totalDeclarations
+      todayCount: boostedStats.todayCount,
+      successRate: boostedStats.successRate,
+      totalDeclarations: boostedStats.totalDeclarations
     }
     loading.value = false
   } catch (error) {
