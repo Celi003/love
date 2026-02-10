@@ -12,13 +12,13 @@
         <!-- Modal content -->
         <div
           :class="[
-            'relative bg-dark-secondary border border-violet-electric/30 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden',
+            'relative bg-dark-secondary border border-violet-electric/30 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden',
             sizeClass
           ]"
         >
           <!-- Header -->
-          <div class="flex items-center justify-between p-6 border-b border-white/10">
-            <h3 class="text-2xl font-bold">{{ title }}</h3>
+          <div class="flex items-center justify-between p-4 sm:p-6 border-b border-white/10 flex-shrink-0">
+            <h3 class="text-xl sm:text-2xl font-bold">{{ title }}</h3>
             <button
               @click="handleClose"
               class="p-2 hover:bg-white/10 rounded-lg transition-colors"
@@ -30,12 +30,12 @@
           </div>
 
           <!-- Body -->
-          <div class="p-6 overflow-y-auto" :style="{ maxHeight: 'calc(90vh - 140px)' }">
+          <div class="p-4 sm:p-6 overflow-y-auto flex-1">
             <slot></slot>
           </div>
 
           <!-- Footer -->
-          <div v-if="$slots.footer" class="p-6 border-t border-white/10">
+          <div v-if="$slots.footer" class="p-4 sm:p-6 border-t border-white/10 flex-shrink-0">
             <slot name="footer"></slot>
           </div>
         </div>
