@@ -35,7 +35,7 @@
           <h3 class="font-bold mb-4">Contact</h3>
           <ul class="space-y-2 text-sm text-gray-400">
             <li>
-              <a href="mailto:support@shootlove.app" class="hover:text-magenta transition-colors">
+              <a href="mailto:Shoot.love <celibertaizonou22@gmail.com>" class="hover:text-magenta transition-colors">
                 support@shootlove.app
               </a>
             </li>
