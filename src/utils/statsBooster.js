@@ -1,12 +1,12 @@
 /**
  * Système de boost des statistiques pour l'affichage
- * Augmente artificiellement le compteur de 1 toutes les 10 minutes
+ * Augmente artificiellement le compteur de 1 toutes les 30 minutes
  */
 
 const STORAGE_KEY = 'shoot_love_stats_booster'
-const INCREMENT_INTERVAL = 10 * 60 * 1000 // 10 minutes en millisecondes
+const INCREMENT_INTERVAL = 30 * 60 * 1000 // 30 minutes en millisecondes
 const BASE_TODAY_COUNT = 5 // Compteur du jour démarre à 5
-const BASE_TOTAL_COUNT = 5 // Total déclarations démarre à 150
+const BASE_TOTAL_COUNT = 5 // Total déclarations démarre à 5
 const SUCCESS_RATE = 73 // Taux de succès fixe à 73%
 
 /**
