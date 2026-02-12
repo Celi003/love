@@ -10,6 +10,7 @@
       <AudioPlayer 
         :musicId="declaration.music" 
         :youtubeUrl="declaration.youtubeUrl"
+        :autoplay="true"
       />
     </div>
 
