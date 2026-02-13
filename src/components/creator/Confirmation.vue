@@ -23,9 +23,42 @@
       </p>
     </div>
 
-    <!-- Link Section -->
+    <!-- Success Messages by Contact Type -->
     <div class="max-w-2xl mx-auto">
-      <div class="card border-2 border-violet-electric">
+      <!-- WhatsApp Success -->
+      <div v-if="declaration.contactType === 'whatsapp'" class="card border-2 border-green-500">
+        <div class="bg-green-500/20 rounded-xl p-6 text-center">
+          <div class="text-6xl mb-4">✅</div>
+          <p class="text-2xl font-bold text-green-400 mb-3">
+            Message envoyé automatiquement sur WhatsApp !
+          </p>
+          <p class="text-lg text-gray-300 mb-2">
+            📱 {{ declaration.recipientContact }}
+          </p>
+          <p class="text-sm text-gray-400">
+            {{ declaration.recipientName }} va recevoir ton message dans quelques secondes 💚
+          </p>
+        </div>
+      </div>
+
+      <!-- Email Success -->
+      <div v-if="declaration.contactType === 'email'" class="card border-2 border-blue-500">
+        <div class="bg-blue-500/20 rounded-xl p-6 text-center">
+          <div class="text-6xl mb-4">✅</div>
+          <p class="text-2xl font-bold text-blue-400 mb-3">
+            Email envoyé automatiquement !
+          </p>
+          <p class="text-lg text-gray-300 mb-2">
+            📧 {{ declaration.recipientContact }}
+          </p>
+          <p class="text-sm text-gray-400">
+            {{ declaration.recipientName }} va recevoir un email avec le lien 💙
+          </p>
+        </div>
+      </div>
+
+      <!-- Link Copy Mode -->
+      <div v-if="declaration.contactType === 'link'" class="card border-2 border-violet-electric">
         <h3 class="text-xl font-bold mb-4">🔗 Ton lien unique :</h3>
         
         <div class="flex items-center space-x-3 bg-dark-bg rounded-xl p-4 mb-4">
@@ -43,40 +76,13 @@
           </button>
         </div>
 
-        <!-- Send Options -->
-        <div class="space-y-3 mt-6">
-          <div v-if="declaration.contactType === 'whatsapp'" class="space-y-3">
-            <div class="bg-green-500/20 border-2 border-green-500 rounded-xl p-4">
-              <p class="text-center font-bold text-green-400">
-                ✅ Message envoyé automatiquement sur WhatsApp à {{ declaration.recipientContact }} !
-              </p>
-              <p class="text-center text-sm text-gray-400 mt-2">
-                {{ declaration.recipientName }} va recevoir ton message dans quelques secondes
-              </p>
-            </div>
-          </div>
-
-          <div v-if="declaration.contactType === 'email'" class="space-y-3">
-            <div class="bg-green-500/20 border-2 border-green-500 rounded-xl p-4">
-              <p class="text-center font-bold text-green-400">
-                ✅ Email envoyé automatiquement à {{ declaration.recipientContact }} !
-              </p>
-              <p class="text-center text-sm text-gray-400 mt-2">
-                {{ declaration.recipientName }} va recevoir un email avec le lien
-              </p>
-            </div>
-          </div>
-
-          <div v-if="declaration.contactType === 'link'" class="space-y-3">
-            <div class="bg-cyan-bright/20 border-2 border-cyan-bright rounded-xl p-4">
-              <p class="text-center font-bold text-cyan-bright">
-                🔗 Lien prêt ! Copie-le et partage-le comme tu veux
-              </p>
-              <p class="text-center text-sm text-gray-400 mt-2">
-                Par SMS, Messenger, Instagram DM, Snapchat... à toi de choisir !
-              </p>
-            </div>
-          </div>
+        <div class="bg-cyan-bright/20 border-2 border-cyan-bright rounded-xl p-4">
+          <p class="text-center font-bold text-cyan-bright">
+            🔗 Lien prêt ! Copie-le et partage-le comme tu veux
+          </p>
+          <p class="text-center text-sm text-gray-400 mt-2">
+            Par SMS, Messenger, Instagram DM, Snapchat... à toi de choisir !
+          </p>
         </div>
       </div>
     </div>
