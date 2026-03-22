@@ -41,8 +41,136 @@
           <div class="max-w-5xl mx-auto mb-8 sm:mb-12">
             <component 
               :is="templateComponent" 
-              :declaration="declaration"
+              :declaration="templateDeclaration"
             />
+          </div>
+
+          <!-- Teaser Banner -->
+          <div v-if="teaserEnabled && !teaserRevealed" class="max-w-3xl mx-auto mb-8 px-4">
+            <div class="card border border-violet-electric/20">
+              <div class="flex items-start gap-4">
+                <div class="text-4xl">👀</div>
+                <div class="flex-1">
+                  <h3 class="text-xl sm:text-2xl font-bold mb-1">Mode Teaser</h3>
+                  <p class="text-sm sm:text-base text-gray-400">
+                    {{ teaserHintText }}
+                  </p>
+
+                  <div v-if="teaserMode === 'reaction'" class="mt-3 inline-flex items-center gap-2 bg-white/5 border border-white/10 rounded-full px-4 py-2">
+                    <span class="text-sm text-gray-300">Réactions:</span>
+                    <span class="font-bold text-cyan-bright">{{ quickReactionsTotal }}</span>
+                    <span class="text-sm text-gray-500">/ 1</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 24h Challenge -->
+          <div v-if="challengeEnabled" class="max-w-3xl mx-auto mb-8 px-4">
+            <div class="card border border-orange-coral/20">
+              <div class="flex items-start gap-4">
+                <div class="text-4xl">⏱️</div>
+                <div class="flex-1">
+                  <h3 class="text-xl sm:text-2xl font-bold mb-1">Défi 24h</h3>
+                  <p class="text-sm sm:text-base text-gray-400">
+                    Temps restant pour répondre.
+                  </p>
+
+                  <div class="mt-4 bg-white/5 border border-white/10 rounded-xl p-4">
+                    <div class="text-2xl sm:text-3xl font-bold">
+                      {{ challengeCountdownText }}
+                    </div>
+                    <div v-if="challengeExpired" class="text-sm text-orange-coral mt-1">
+                      Défi expiré.
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Reactions -->
+          <div class="max-w-3xl mx-auto mb-8 px-4">
+            <div class="card border border-white/10">
+              <div class="flex items-start gap-4">
+                <div class="text-4xl">⚡</div>
+                <div class="flex-1">
+                  <h3 class="text-xl sm:text-2xl font-bold mb-1">Réactions rapides</h3>
+                  <p class="text-sm sm:text-base text-gray-400 mb-4">
+                    Réagis en 1 clic (ça envoie un petit signal à l'expéditeur).
+                  </p>
+
+                  <div class="flex flex-wrap gap-2">
+                    <button
+                      v-for="emoji in quickReactionEmojis"
+                      :key="emoji"
+                      class="px-4 py-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition"
+                      :disabled="quickReactionLoading"
+                      @click="sendQuickReactionClick(emoji)"
+                    >
+                      <span class="text-xl">{{ emoji }}</span>
+                      <span v-if="quickReactionCounts[emoji]" class="ml-2 text-xs text-gray-400">
+                        x{{ quickReactionCounts[emoji] }}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Secret Match (only if anonymous) -->
+          <div v-if="declaration.isAnonymous" class="max-w-3xl mx-auto mb-8 px-4">
+            <div class="card border border-white/10">
+              <div class="flex items-start gap-4">
+                <div class="text-4xl">🔐</div>
+                <div class="flex-1">
+                  <h3 class="text-xl sm:text-2xl font-bold mb-1">Secret Match</h3>
+                  <p class="text-sm sm:text-base text-gray-400 mb-4">
+                    Tu penses savoir qui t'a envoyé ça ? Entre son numéro. Si c'est le bon, on te révèle.
+                  </p>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 items-end">
+                    <Input
+                      v-model="secretMatchGuess"
+                      label="Numéro du crush"
+                      placeholder="ex: 66123456"
+                      :error="secretMatchError"
+                    />
+                    <Button
+                      variant="primary"
+                      class="w-full sm:w-auto"
+                      :disabled="secretMatchLoading || secretMatchLocked"
+                      @click="submitSecretMatch"
+                    >
+                      {{ secretMatchLoading ? 'Vérification...' : 'Vérifier' }}
+                    </Button>
+                  </div>
+
+                  <div v-if="secretMatchLocked" class="mt-4 bg-red-500/10 border border-red-500/30 rounded-xl p-4">
+                    <p class="font-bold text-red-400">⏳ Trop de tentatives</p>
+                    <p class="text-sm sm:text-base text-gray-300 mt-1">
+                      Réessaie dans {{ secretMatchRetryAfterText }}.
+                    </p>
+                  </div>
+
+                  <div v-if="secretMatchResult === true" class="mt-4 bg-green-500/10 border border-green-500/30 rounded-xl p-4">
+                    <p class="font-bold text-green-400">🎉 C'est un match !</p>
+                    <p class="text-sm sm:text-base text-gray-300 mt-1">
+                      {{ secretMatchRevealText }}
+                    </p>
+                  </div>
+
+                  <div v-else-if="secretMatchResult === false" class="mt-4 bg-orange-coral/10 border border-orange-coral/30 rounded-xl p-4">
+                    <p class="font-bold text-orange-coral">😅 Pas encore...</p>
+                    <p class="text-sm sm:text-base text-gray-300 mt-1">
+                      Ce n'est pas le bon numéro.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </template>
 
@@ -63,6 +191,9 @@
           <div class="text-center mb-6 sm:mb-8">
             <h3 class="text-2xl sm:text-3xl font-bold mb-2">Comment te sens-tu ?</h3>
             <p class="text-sm sm:text-base text-gray-400">Choisis ta réponse (c'est gratuit !)</p>
+            <p v-if="teaserEnabled && teaserMode === 'response' && !teaserRevealed" class="text-sm sm:text-base text-violet-electric mt-2">
+              👀 En envoyant ta réponse, tu débloques l'identité.
+            </p>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
@@ -105,8 +236,15 @@
             <div class="text-6xl sm:text-7xl md:text-8xl mb-4 sm:mb-6">✅</div>
             <h2 class="text-2xl sm:text-3xl md:text-4xl font-bold mb-3 sm:mb-4">Réponse envoyée !</h2>
             <p class="text-base sm:text-lg md:text-xl text-gray-300 mb-6 sm:mb-8">
-              {{ declaration.isAnonymous ? 'L\'expéditeur' : declaration.senderName }} va recevoir ton message 💕
+              {{ senderDisplayName }} va recevoir ton message 💕
             </p>
+
+            <div v-if="teaserEnabled && teaserMode === 'response' && wasTeaserHidden" class="glassmorphism rounded-xl p-4 sm:p-5 border border-violet-electric/30 mb-6 sm:mb-8">
+              <div class="text-lg sm:text-xl font-bold">🔓 Identité révélée</div>
+              <div class="text-sm sm:text-base text-gray-300 mt-1">
+                C'était <strong>{{ declaration.senderName || "l'expéditeur" }}</strong>.
+              </div>
+            </div>
 
             <div class="glassmorphism rounded-xl p-4 sm:p-6 border border-cyan-bright/30 mb-6 sm:mb-8">
               <h3 class="text-xl sm:text-2xl font-bold mb-3 sm:mb-4">
@@ -118,6 +256,48 @@
               <Button variant="primary" size="lg" @click="$router.push('/create')">
                 Créer ma déclaration 🚀
               </Button>
+            </div>
+
+            <!-- Extra message / thread -->
+            <div class="mt-6 sm:mt-8 text-left glassmorphism rounded-xl p-4 sm:p-6 border border-white/10">
+              <h3 class="text-lg sm:text-xl font-bold mb-2">💬 Un dernier mot ?</h3>
+              <p class="text-sm sm:text-base text-gray-400 mb-4">
+                Tu peux envoyer un message supplémentaire (sans refaire tout le formulaire).
+              </p>
+
+              <Input
+                v-model="threadMessageText"
+                type="textarea"
+                label="Message"
+                placeholder="Écris ton message..."
+                :rows="4"
+                :maxLength="500"
+                :showCounter="true"
+              />
+
+              <div class="mt-3 flex justify-end">
+                <Button
+                  variant="primary"
+                  class="w-full sm:w-auto"
+                  :disabled="threadMessageLoading"
+                  @click="sendThreadMessageClick"
+                >
+                  {{ threadMessageLoading ? 'Envoi...' : 'Envoyer' }}
+                </Button>
+              </div>
+
+              <div v-if="threadMessages.length" class="mt-5 border-t border-white/10 pt-4 space-y-3">
+                <div
+                  v-for="item in threadMessages"
+                  :key="item.id"
+                  class="bg-white/5 border border-white/10 rounded-xl p-3"
+                >
+                  <div class="text-xs text-gray-400 mb-1">
+                    {{ item.actor === 'recipient' ? 'Toi' : 'Expéditeur' }}
+                  </div>
+                  <div class="text-sm sm:text-base text-gray-200 whitespace-pre-wrap">{{ item.message }}</div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -151,6 +331,12 @@
           :maxLength="500"
           :showCounter="true"
         />
+
+        <div v-if="teaserEnabled && teaserMode === 'response' && !teaserRevealed" class="bg-violet-electric/10 rounded-lg sm:rounded-xl p-3 sm:p-4 border border-violet-electric/20">
+          <p class="text-sm sm:text-base text-gray-300">
+            👀 Teaser actif: en envoyant ta réponse, tu révèles l'identité.
+          </p>
+        </div>
 
         <div v-if="selectedResponseType === 'positive' && declaration.isAnonymous" class="bg-violet-electric/10 rounded-lg sm:rounded-xl p-3 sm:p-4">
           <label class="flex items-center space-x-3 cursor-pointer">
@@ -189,11 +375,12 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDeclarationStore } from '@/stores/declaration'
-import { sendResponse as sendResponseAPI } from '@/services/api'
+import { sendResponse as sendResponseAPI, checkSecretMatch, sendQuickReaction, sendThreadMessage } from '@/services/api'
 import { RESPONSE_OPTIONS } from '@/utils/constants'
+import { validatePhone } from '@/utils/validation'
 import AudioPlayer from '@/components/common/AudioPlayer.vue'
 import Button from '@/components/common/Button.vue'
 import Input from '@/components/common/Input.vue'
@@ -206,6 +393,11 @@ import SwipeRightTemplate from '@/components/templates/SwipeRightTemplate.vue'
 import ChatTemplate from '@/components/templates/ChatTemplate.vue'
 import GraffitiTemplate from '@/components/templates/GraffitiTemplate.vue'
 import QuickVibeTemplate from '@/components/templates/QuickVibeTemplate.vue'
+import FriendTemplate from '@/components/templates/FriendTemplate.vue'
+import ApologyTemplate from '@/components/templates/ApologyTemplate.vue'
+import ComplimentProTemplate from '@/components/templates/ComplimentProTemplate.vue'
+import TruthDareTemplate from '@/components/templates/TruthDareTemplate.vue'
+import BirthdayTemplate from '@/components/templates/BirthdayTemplate.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -221,11 +413,33 @@ const selectedResponseType = ref(null)
 const responseMessage = ref('')
 const revealIdentity = ref(false)
 
+// Secret Match state
+const secretMatchGuess = ref('')
+const secretMatchLoading = ref(false)
+const secretMatchResult = ref(null) // null | true | false
+const secretMatchError = ref('')
+const secretMatchRevealText = ref('')
+const secretMatchLocked = ref(false)
+const secretMatchRetryAfter = ref(0)
+
+// Quick reactions
+const quickReactionLoading = ref(false)
+const quickReactionEmojis = ['😍', '🔥', '😂', '🥺', '😳']
+
+// Thread messages
+const threadMessageText = ref('')
+const threadMessageLoading = ref(false)
+
 const toast = ref({
   show: false,
   message: '',
   type: 'info'
 })
+
+const nowTs = ref(Date.now())
+let nowIntervalId = null
+
+const wasTeaserHidden = ref(false)
 
 const introMessages = [
   "Quelqu'un a quelque chose à te dire...",
@@ -234,6 +448,112 @@ const introMessages = [
 ]
 
 const responseOptions = RESPONSE_OPTIONS
+
+const teaserMode = computed(() => declaration.value?.teaserMode || 'none')
+const teaserEnabled = computed(() => {
+  return !!declaration.value && !declaration.value.isAnonymous && teaserMode.value !== 'none'
+})
+const teaserRevealed = computed(() => {
+  if (!teaserEnabled.value) return true
+
+  if (teaserMode.value === 'open') return true
+  if (teaserMode.value === 'reaction') {
+    return (declaration.value?.quickReactions || []).length > 0
+  }
+  if (teaserMode.value === 'response') {
+    return !!responded.value || !!declaration.value?.responded
+  }
+  return true
+})
+
+const teaserHintText = computed(() => {
+  if (teaserMode.value === 'reaction') {
+    if (quickReactionsTotal.value > 0) return "Réaction reçue ⚡ Identité déverrouillée"
+    return "Envoie une réaction ⚡ pour révéler l'identité"
+  }
+  if (teaserMode.value === 'response') return "L'identité sera révélée après ta réponse 💌"
+  if (teaserMode.value === 'open') return "L'identité sera révélée à l'ouverture"
+  return "Teaser actif"
+})
+
+const senderIsHidden = computed(() => {
+  if (!declaration.value) return true
+  if (declaration.value.isAnonymous) return true
+  return teaserEnabled.value && !teaserRevealed.value
+})
+
+const senderDisplayName = computed(() => {
+  if (senderIsHidden.value) return "L'expéditeur"
+  return declaration.value?.senderName || "L'expéditeur"
+})
+
+const templateDeclaration = computed(() => {
+  if (!declaration.value) return null
+  if (declaration.value.isAnonymous) return declaration.value
+  if (teaserEnabled.value && !teaserRevealed.value) {
+    return {
+      ...declaration.value,
+      isAnonymous: true,
+      senderName: ''
+    }
+  }
+  return declaration.value
+})
+
+const challengeEnabled = computed(() => {
+  return !!declaration.value?.challengeEnabled && !!declaration.value?.challengeExpiresAt && !declaration.value?.responded
+})
+
+const challengeExpiresAtTs = computed(() => {
+  const raw = declaration.value?.challengeExpiresAt
+  if (!raw) return 0
+  const ts = new Date(raw).getTime()
+  return Number.isFinite(ts) ? ts : 0
+})
+
+const challengeRemainingSeconds = computed(() => {
+  if (!challengeExpiresAtTs.value) return 0
+  return Math.max(0, Math.floor((challengeExpiresAtTs.value - nowTs.value) / 1000))
+})
+
+const challengeExpired = computed(() => {
+  return challengeEnabled.value && challengeRemainingSeconds.value <= 0
+})
+
+const challengeCountdownText = computed(() => {
+  const total = challengeRemainingSeconds.value
+  const hours = Math.floor(total / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  const seconds = total % 60
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
+})
+
+const quickReactionCounts = computed(() => {
+  const counts = {}
+  const items = declaration.value?.quickReactions || []
+  for (const item of items) {
+    if (!item?.emoji) continue
+    counts[item.emoji] = (counts[item.emoji] || 0) + 1
+  }
+  return counts
+})
+
+const quickReactionsTotal = computed(() => {
+  return (declaration.value?.quickReactions || []).length
+})
+
+const threadMessages = computed(() => declaration.value?.threadMessages || [])
+
+const secretMatchRetryAfterText = computed(() => {
+  const seconds = Number(secretMatchRetryAfter.value || 0)
+  if (!seconds || seconds <= 0) return 'un moment'
+  if (seconds < 60) return `${seconds}s`
+  const minutes = Math.ceil(seconds / 60)
+  if (minutes < 60) return `${minutes}min`
+  const hours = Math.ceil(minutes / 60)
+  return `${hours}h`
+})
 
 const templateComponent = computed(() => {
   if (!declaration.value) return null
@@ -244,7 +564,12 @@ const templateComponent = computed(() => {
     'swipe': SwipeRightTemplate,
     'chat': ChatTemplate,
     'graffiti': GraffitiTemplate,
-    'quick': QuickVibeTemplate
+    'quick': QuickVibeTemplate,
+    'friend': FriendTemplate,
+    'apology': ApologyTemplate,
+    'pro': ComplimentProTemplate,
+    'truthdare': TruthDareTemplate,
+    'birthday': BirthdayTemplate
   }
   return templates[declaration.value.template] || QuickVibeTemplate
 })
@@ -256,6 +581,9 @@ onMounted(async () => {
   // Load declaration
   const id = route.params.id
   declaration.value = await store.getDeclaration(id)
+
+  // Mémoriser si le Teaser cachait l'identité au départ
+  wasTeaserHidden.value = !!declaration.value && !declaration.value.isAnonymous && (declaration.value.teaserMode || 'none') === 'response'
   
   // Check if already responded
   if (declaration.value && declaration.value.responded) {
@@ -264,6 +592,14 @@ onMounted(async () => {
   
   // Fin du chargement
   loading.value = false
+
+  nowIntervalId = window.setInterval(() => {
+    nowTs.value = Date.now()
+  }, 1000)
+})
+
+onBeforeUnmount(() => {
+  if (nowIntervalId) window.clearInterval(nowIntervalId)
 })
 
 async function playIntroSequence() {
@@ -325,6 +661,95 @@ async function sendResponse() {
       message: 'Erreur lors de l\'envoi de la réponse. Réessaie plus tard.',
       type: 'error'
     }
+  }
+}
+
+async function submitSecretMatch() {
+  secretMatchError.value = ''
+  secretMatchResult.value = null
+  secretMatchRevealText.value = ''
+  secretMatchLocked.value = false
+  secretMatchRetryAfter.value = 0
+
+  if (!validatePhone(secretMatchGuess.value)) {
+    secretMatchError.value = 'Numéro invalide (ex: 66123456)'
+    return
+  }
+
+  try {
+    secretMatchLoading.value = true
+    const result = await checkSecretMatch(declaration.value.id, secretMatchGuess.value)
+    secretMatchResult.value = !!result.matched
+
+    if (result.matched) {
+      const senderName = result.senderName || 'Quelqu\'un'
+      const senderPhone = result.senderPhone || ''
+      secretMatchRevealText.value = senderPhone
+        ? `C'était ${senderName} (${senderPhone}).`
+        : `C'était ${senderName}.`
+      toast.value = { show: true, message: '🎉 Secret Match réussi !', type: 'success' }
+    } else {
+      toast.value = { show: true, message: 'Pas encore... réessaie si tu veux 😅', type: 'info' }
+    }
+  } catch (error) {
+    console.error('Error checking secret match:', error)
+
+    const status = error?.response?.status
+    const data = error?.response?.data
+    if (status === 429 && data?.locked) {
+      secretMatchLocked.value = true
+      secretMatchRetryAfter.value = data.retryAfter || 0
+      secretMatchError.value = `Trop de tentatives. Réessaie dans ${secretMatchRetryAfterText.value}.`
+      toast.value = { show: true, message: secretMatchError.value, type: 'error' }
+    } else {
+      toast.value = { show: true, message: 'Erreur lors de la vérification. Réessaie plus tard.', type: 'error' }
+    }
+  } finally {
+    secretMatchLoading.value = false
+  }
+}
+
+async function sendQuickReactionClick(emoji) {
+  if (!declaration.value?.id) return
+  try {
+    const wasHidden = senderIsHidden.value
+    quickReactionLoading.value = true
+    const created = await sendQuickReaction(declaration.value.id, emoji)
+    if (!declaration.value.quickReactions) declaration.value.quickReactions = []
+    declaration.value.quickReactions.unshift(created)
+
+    if (teaserEnabled.value && teaserMode.value === 'reaction' && wasHidden) {
+      toast.value = { show: true, message: '🔓 Identité révélée !', type: 'success' }
+    } else {
+      toast.value = { show: true, message: 'Réaction envoyée ⚡', type: 'success' }
+    }
+  } catch (error) {
+    console.error('Error sending reaction:', error)
+    toast.value = { show: true, message: 'Erreur lors de l’envoi de la réaction.', type: 'error' }
+  } finally {
+    quickReactionLoading.value = false
+  }
+}
+
+async function sendThreadMessageClick() {
+  if (!declaration.value?.id) return
+  if (!threadMessageText.value.trim()) {
+    toast.value = { show: true, message: 'Écris un message avant d’envoyer.', type: 'info' }
+    return
+  }
+
+  try {
+    threadMessageLoading.value = true
+    const created = await sendThreadMessage(declaration.value.id, threadMessageText.value)
+    if (!declaration.value.threadMessages) declaration.value.threadMessages = []
+    declaration.value.threadMessages.push(created)
+    threadMessageText.value = ''
+    toast.value = { show: true, message: 'Message envoyé 💬', type: 'success' }
+  } catch (error) {
+    console.error('Error sending thread message:', error)
+    toast.value = { show: true, message: 'Erreur lors de l’envoi du message.', type: 'error' }
+  } finally {
+    threadMessageLoading.value = false
   }
 }
 

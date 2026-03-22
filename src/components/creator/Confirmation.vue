@@ -105,6 +105,46 @@
       </div>
     </div>
 
+    <!-- Proof: Opened / Responded -->
+    <div class="max-w-2xl mx-auto">
+      <div class="card border border-cyan-bright/20">
+        <h3 class="text-xl font-bold mb-4 flex items-center">
+          <span class="text-3xl mr-2">📌</span>
+          Preuves (ouverture & réponse)
+        </h3>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="bg-white/5 border border-white/10 rounded-xl p-4">
+            <div class="text-sm text-gray-400">Ouverture</div>
+            <div class="mt-1 text-lg font-bold">
+              <span v-if="statusLoading">Chargement...</span>
+              <span v-else-if="statusData.opened">✅ Ouvert</span>
+              <span v-else>⏳ Pas encore</span>
+            </div>
+            <div v-if="statusData.openedAt" class="text-xs text-gray-500 mt-1">
+              {{ formatDate(statusData.openedAt) }}
+            </div>
+          </div>
+
+          <div class="bg-white/5 border border-white/10 rounded-xl p-4">
+            <div class="text-sm text-gray-400">Réponse</div>
+            <div class="mt-1 text-lg font-bold">
+              <span v-if="statusLoading">Chargement...</span>
+              <span v-else-if="statusData.responded">💌 Répondu</span>
+              <span v-else>⏳ Pas encore</span>
+            </div>
+            <div v-if="statusData.respondedAt" class="text-xs text-gray-500 mt-1">
+              {{ formatDate(statusData.respondedAt) }}
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 text-xs text-gray-500">
+          Refresh auto toutes les 30s.
+        </div>
+      </div>
+    </div>
+
     <!-- Social Share -->
     <div class="max-w-2xl mx-auto text-center">
       <h3 class="text-xl font-bold mb-4">Partage ta réussite !</h3>
@@ -128,6 +168,29 @@
         >
           <span class="text-2xl">📱</span>
         </button>
+      </div>
+    </div>
+
+    <!-- Chain CTA -->
+    <div class="max-w-2xl mx-auto">
+      <div class="card border-2 border-violet-electric/40">
+        <h3 class="text-xl font-bold mb-2">🔁 Réponse à la chaîne</h3>
+        <p class="text-sm text-gray-400 mb-4">
+          Fais tourner: envoie ce message à 3 amis et lance une chaîne 🔥
+        </p>
+
+        <div class="bg-dark-bg rounded-xl p-4 border border-white/10">
+          <p class="text-sm text-gray-200 whitespace-pre-wrap">{{ chainMessage }}</p>
+        </div>
+
+        <div class="mt-4 flex flex-col sm:flex-row gap-3">
+          <Button variant="secondary" class="w-full sm:w-auto" @click="copyChainMessage">
+            {{ chainCopied ? '✓ Copié' : 'Copier le message' }}
+          </Button>
+          <Button variant="primary" class="w-full sm:w-auto" @click="shareChainWhatsApp">
+            Partager sur WhatsApp
+          </Button>
+        </div>
       </div>
     </div>
 
@@ -159,9 +222,10 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { useDeclarationStore } from '@/stores/declaration'
+import { fetchDeclarationStatus } from '@/services/api'
 import { getShareUrl, copyToClipboard } from '@/utils/formatters'
 import confetti from 'canvas-confetti'
 import Button from '@/components/common/Button.vue'
@@ -181,6 +245,27 @@ const toast = ref({
 const shareUrl = computed(() => {
   return getShareUrl(declaration.value.id)
 })
+
+const chainCopied = ref(false)
+
+const chainMessage = computed(() => {
+  const recipient = declaration.value?.recipientName || 'quelqu\'un'
+  return (
+    `💌 ${recipient} a reçu un message sur Shoot.love\n` +
+    `👉 Ouvre ici: ${shareUrl.value}\n\n` +
+    `🔥 Challenge: envoie ça à 3 amis et lance une chaîne !`
+  )
+})
+
+const statusLoading = ref(false)
+const statusData = ref({
+  opened: false,
+  openedAt: null,
+  responded: false,
+  respondedAt: null
+})
+
+let statusIntervalId = null
 
 onMounted(() => {
   // Lancer les confettis
@@ -218,6 +303,45 @@ onMounted(() => {
   }
 })
 
+onMounted(async () => {
+  await refreshStatus()
+  statusIntervalId = window.setInterval(() => {
+    refreshStatus()
+  }, 30000)
+})
+
+onBeforeUnmount(() => {
+  if (statusIntervalId) window.clearInterval(statusIntervalId)
+})
+
+async function refreshStatus() {
+  if (!declaration.value?.id) return
+  try {
+    statusLoading.value = true
+    const data = await fetchDeclarationStatus(declaration.value.id)
+    statusData.value = {
+      opened: !!data.opened,
+      openedAt: data.openedAt || null,
+      responded: !!data.responded,
+      respondedAt: data.respondedAt || null
+    }
+  } catch (error) {
+    console.error('Error refreshing status:', error)
+  } finally {
+    statusLoading.value = false
+  }
+}
+
+function formatDate(value) {
+  try {
+    const date = new Date(value)
+    if (Number.isNaN(date.getTime())) return ''
+    return date.toLocaleString()
+  } catch {
+    return ''
+  }
+}
+
 async function copyLink() {
   try {
     await copyToClipboard(shareUrl.value)
@@ -237,6 +361,24 @@ async function copyLink() {
       type: 'error'
     }
   }
+}
+
+async function copyChainMessage() {
+  try {
+    await copyToClipboard(chainMessage.value)
+    chainCopied.value = true
+    toast.value = { show: true, message: 'Message copié !', type: 'success' }
+    setTimeout(() => {
+      chainCopied.value = false
+    }, 3000)
+  } catch (error) {
+    toast.value = { show: true, message: 'Erreur lors de la copie', type: 'error' }
+  }
+}
+
+function shareChainWhatsApp() {
+  const text = encodeURIComponent(chainMessage.value)
+  window.open(`https://wa.me/?text=${text}`, '_blank')
 }
 
 function sendViaWhatsApp() {

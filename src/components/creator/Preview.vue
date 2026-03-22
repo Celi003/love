@@ -68,6 +68,11 @@ import SwipeRightTemplate from '@/components/templates/SwipeRightTemplate.vue'
 import ChatTemplate from '@/components/templates/ChatTemplate.vue'
 import GraffitiTemplate from '@/components/templates/GraffitiTemplate.vue'
 import QuickVibeTemplate from '@/components/templates/QuickVibeTemplate.vue'
+import FriendTemplate from '@/components/templates/FriendTemplate.vue'
+import ApologyTemplate from '@/components/templates/ApologyTemplate.vue'
+import ComplimentProTemplate from '@/components/templates/ComplimentProTemplate.vue'
+import TruthDareTemplate from '@/components/templates/TruthDareTemplate.vue'
+import BirthdayTemplate from '@/components/templates/BirthdayTemplate.vue'
 
 const emit = defineEmits(['next', 'previous'])
 
@@ -81,7 +86,12 @@ const templateComponent = computed(() => {
     'swipe': SwipeRightTemplate,
     'chat': ChatTemplate,
     'graffiti': GraffitiTemplate,
-    'quick': QuickVibeTemplate
+    'quick': QuickVibeTemplate,
+    'friend': FriendTemplate,
+    'apology': ApologyTemplate,
+    'pro': ComplimentProTemplate,
+    'truthdare': TruthDareTemplate,
+    'birthday': BirthdayTemplate
   }
   return templates[declaration.value.template] || QuickVibeTemplate
 })

@@ -50,6 +50,46 @@ export const TEMPLATES = [
     icon: '⚡',
     description: 'Design minimaliste et élégant',
     color: 'from-indigo-500 to-purple-500'
+  },
+  {
+    id: 'friend',
+    name: 'Bestie Alert',
+    icon: '🫂',
+    description: 'Pour tes vrai(e)s potes en or',
+    color: 'from-cyan-bright to-violet-electric',
+    type: 'friendship'
+  },
+  {
+    id: 'apology',
+    name: 'Scuse Me',
+    icon: '🏳️',
+    description: 'Drapeau blanc, j\'ai merdé',
+    color: 'from-gray-medium to-dark-secondary',
+    type: 'apology'
+  },
+  {
+    id: 'pro',
+    name: 'Compliment Pro',
+    icon: '🏢',
+    description: 'Style recommandation pro (respect + vibes)',
+    color: 'from-blue-500 to-cyan-500',
+    type: 'pro'
+  },
+  {
+    id: 'truthdare',
+    name: 'Truth or Dare',
+    icon: '🎲',
+    description: 'Défi fun: vérité ou action',
+    color: 'from-orange-500 to-yellow-500',
+    type: 'fun'
+  },
+  {
+    id: 'birthday',
+    name: 'Birthday Hype',
+    icon: '🎂',
+    description: 'Pour souhaiter un anniversaire (stylé)',
+    color: 'from-pink-500 to-violet-electric',
+    type: 'birthday'
   }
 ]
 

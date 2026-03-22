@@ -33,6 +33,48 @@
           </div>
         </div>
 
+        <!-- Viral / Teaser / Challenge -->
+        <div class="card border border-cyan-bright/20">
+          <h3 class="text-xl font-bold mb-1">Boost viral ⚡</h3>
+          <p class="text-sm text-gray-400 mb-4">Ajoute du suspense et de l'urgence (optionnel).</p>
+
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm text-gray-300 mb-2">Mode Teaser</label>
+              <select
+                v-model="declaration.teaserMode"
+                class="input-field w-full text-white bg-white/5"
+                :disabled="declaration.isAnonymous"
+              >
+                <option value="none" class="bg-dark-bg text-white">Aucun</option>
+                <option value="open" class="bg-dark-bg text-white">Reveal à l'ouverture</option>
+                <option value="reaction" class="bg-dark-bg text-white">Reveal après réaction</option>
+                <option value="response" class="bg-dark-bg text-white">Reveal après réponse</option>
+              </select>
+              <p v-if="declaration.isAnonymous" class="text-xs text-gray-500 mt-2">
+                🎭 Teaser désactivé car tu es déjà anonyme.
+              </p>
+              <p v-else class="text-xs text-gray-500 mt-2">
+                💡 Teaser masque ton identité jusqu'à l'action choisie.
+              </p>
+            </div>
+
+            <div class="bg-orange-coral/10 rounded-lg p-4 border border-orange-coral/20">
+              <label class="flex items-start gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  v-model="declaration.challengeEnabled"
+                  class="w-5 h-5 mt-0.5 rounded border-orange-coral/30 bg-white/5 text-orange-coral focus:ring-orange-coral"
+                />
+                <div>
+                  <div class="font-semibold">Défi 24h ⏱️</div>
+                  <div class="text-sm text-gray-300">Le destinataire a 24h pour répondre.</div>
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+
         <!-- Identité destinataire -->
         <div class="card">
           <h3 class="text-xl font-bold mb-4">Son identité</h3>
@@ -170,7 +212,10 @@
                 🎵 {{ getMusicName(declaration.music) }}
               </div>
 
-              <div v-if="!declaration.isAnonymous && declaration.senderName" class="text-right text-sm text-gray-400">
+              <div v-if="!declaration.isAnonymous && declaration.teaserMode && declaration.teaserMode !== 'none'" class="text-right text-sm text-gray-400">
+                De Quelqu'un... 👀
+              </div>
+              <div v-else-if="!declaration.isAnonymous && declaration.senderName" class="text-right text-sm text-gray-400">
                 De {{ declaration.senderName }}
               </div>
               <div v-else-if="declaration.isAnonymous" class="text-right text-sm text-gray-400">

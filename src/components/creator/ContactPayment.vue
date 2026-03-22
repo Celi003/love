@@ -327,6 +327,9 @@ async function handlePayment() {
     return
   }
 
+  // Persister le numéro utilisé pour le paiement dans la déclaration (Secret Match)
+  declaration.value.senderPhone = senderPhone.value
+
   paymentProcessing.value = true
 
   try {
