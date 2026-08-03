@@ -1,169 +1,142 @@
 # Shoot.love 💘
 
-Plateforme web moderne pour envoyer des déclarations d'amour de manière originale et interactive.
+Plateforme web pour envoyer des déclarations (amour, amitié, excuses, anniversaire…)
+de manière originale et interactive.
 
 ## 🚀 Fonctionnalités
 
-- **6 templates uniques** : Game Over, Playlist Feelings, Swipe Right IRL, Chat Simulation, Graffiti Digital, Quick Vibe
-- **Personnalisation complète** : Message, musique, emojis, anonymat
-- **Paiement sécurisé** : Intégration MoneyFusion (200F CFA)
-- **Multi-canal** : Envoi par WhatsApp, Email ou lien direct
-- **Réponse gratuite** : Le destinataire peut répondre sans payer
-- **Sans backend** : Application 100% frontend avec stockage local
+- **11 templates uniques** : Game Over, Playlist Feelings, Swipe Right IRL, Chat Simulation,
+  Graffiti Digital, Quick Vibe, Bestie Alert, Scuse Me, Compliment Pro, Truth or Dare, Birthday Hype
+- **Personnalisation** : message (avec amorces suggérées), musique (bibliothèque ou lien YouTube), emojis
+- **Anonymat réel** : l'identité est filtrée **côté serveur**, pas seulement masquée dans l'UI
+- **Mécaniques virales** : mode Teaser, Secret Match, défi 24h, réactions rapides, thread de réponses
+- **Paiement** : MoneyFusion (200 F CFA), confirmé par webhook côté serveur
+- **Multi-canal** : WhatsApp, email ou lien à partager
+- **Réponse gratuite** : le destinataire répond sans payer
+- **Suivi expéditeur** : ouverture, nombre de vues, réponse
 
 ## 📋 Prérequis
 
 - Node.js 18+ et npm
-- Un compte MoneyFusion pour le paiement
+- Le backend Django (dossier `../shoot`) démarré
+- Un compte MoneyFusion pour encaisser les paiements
 
 ## 🛠️ Installation
 
-1. Cloner le repository :
-```bash
-git clone https://github.com/votre-username/shootlove.git
-cd shootlove
-```
-
-2. Installer les dépendances :
 ```bash
 npm install
-```
-
-3. Configurer les variables d'environnement :
-```bash
-cp .env.example .env
-```
-
-Puis éditer `.env` avec votre URL API MoneyFusion :
-```
-VITE_MONEYFUSION_API_URL=https://votre-url-api-moneyfusion.com
-```
-
-4. Lancer le serveur de développement :
-```bash
+cp .env.example .env   # puis remplir les valeurs
 npm run dev
 ```
 
-L'application sera accessible sur `http://localhost:5173`
+L'application est servie sur `http://localhost:5173`.
 
-## 📦 Build pour production
+### Variables d'environnement
+
+Voir `.env.example`. Les variables `VITE_*` sont **exposées au navigateur** :
+n'y placer aucun secret.
+
+| Variable | Rôle |
+|---|---|
+| `VITE_API_URL` | URL de l'API Django |
+| `VITE_MONEYFUSION_API_URL` | URL de paiement. **Vide en dev** → paiement court-circuité |
+| `VITE_PAYMENT_WEBHOOK_URL` | URL publique du webhook de confirmation |
+| `VITE_APP_URL` | URL publique de l'app |
+
+## 🧪 Tests
 
 ```bash
-npm run build
+npm test          # une passe
+npm run test:watch
 ```
 
-Les fichiers seront générés dans le dossier `dist/`
+## 📦 Build
+
+```bash
+npm run build     # sortie dans dist/
+```
 
 ## 🏗️ Architecture
 
 ```
 src/
-├── assets/          # CSS et ressources statiques
-├── components/      # Composants Vue réutilisables
-│   ├── common/      # Boutons, inputs, modals, etc.
-│   ├── creator/     # Étapes de création de déclaration
+├── assets/          # CSS global + design system (Tailwind @layer)
+├── components/
+│   ├── common/      # Button, Input, Modal, Toast, AudioPlayer, StatsPanel
+│   ├── creator/     # Les 5 étapes de création
 │   ├── layout/      # Header, Footer
-│   └── templates/   # 6 templates de déclaration
-├── pages/           # Pages de l'application
-├── router/          # Configuration Vue Router
-├── services/        # Services (paiement MoneyFusion)
-├── stores/          # Stores Pinia (état global)
-└── utils/           # Fonctions utilitaires
+│   └── templates/   # Les 11 templates de déclaration
+├── pages/           # Home, CreateDeclaration, ViewDeclaration
+├── router/          # Vue Router
+├── services/        # api.js (Django), payment.js (MoneyFusion)
+├── stores/          # Pinia (déclaration en cours + brouillon persistant)
+└── utils/           # constants, validation, formatters, stats
 ```
 
-## 💳 Intégration MoneyFusion
+## 💳 Flux de paiement
 
-L'application utilise l'API MoneyFusion pour le paiement :
+L'ordre est important : la déclaration doit exister **avant** le paiement pour que
+le webhook puisse la confirmer.
 
-1. **Initiation du paiement** : Appel POST à l'API avec les données
-2. **Redirection** : L'utilisateur est redirigé vers MoneyFusion
-3. **Retour** : Après paiement, retour vers l'application
-4. **Confirmation** : La déclaration est sauvegardée et le lien est généré
+1. La déclaration est créée en base avec `payment_status = 'pending'`
+2. L'utilisateur est redirigé vers MoneyFusion, avec `declaration_id` dans `personal_Info`
+3. MoneyFusion appelle `POST /api/payments/moneyfusion/webhook/` (jeton partagé vérifié)
+4. Le backend passe la déclaration à `paid` et envoie la notification au destinataire
+5. `GET /api/declarations/:id/` renvoie **402** tant que le paiement n'est pas confirmé
 
-### Exemple de données de paiement
+En développement, laisser `VITE_MONEYFUSION_API_URL` vide et mettre
+`ALLOW_UNVERIFIED_PAYMENTS=True` côté backend.
 
-```javascript
-{
-  totalPrice: 200,
-  article: [{ declaration: 200 }],
-  numeroSend: "+229XXXXXXXX",
-  nomclient: "Kevin",
-  personal_Info: [{
-    recipientName: "Sarah",
-    senderEmail: "kevin@example.com"
-  }],
-  return_url: "https://shootlove.app/create",
-  webhook_url: "" // Optionnel en mode sans backend
-}
-```
+## 🔒 Anonymat & confidentialité
 
-## 🎨 Personnalisation
+Le masquage de l'identité **n'est pas** une affaire de frontend : le serializer
+retire `sender_name` de la réponse HTTP tant que l'identité ne doit pas être
+révélée (anonyme non révélé, ou teaser non déclenché). `sender_email`,
+`sender_phone` et `recipient_contact` ne sont jamais exposés publiquement.
 
-### Couleurs
+L'API publique est limitée à `create` + `retrieve` : pas de `list` (elle
+exposerait toutes les déclarations), ni de `update`/`destroy`.
 
-Les couleurs sont définies dans `tailwind.config.js` :
+Le suivi expéditeur (`/status/`) exige le `ownerToken` renvoyé à la création.
 
-```javascript
-colors: {
-  'violet-electric': '#8338EC',
-  'magenta': '#FF006E',
-  'cyan-bright': '#06FFF0',
-  'orange-coral': '#FF8500',
-  // ...
-}
-```
+## 🎨 Design system
 
-### Prix
+Couleurs et polices dans `tailwind.config.js`. Conventions dans `src/assets/main.css` :
 
-Le prix est défini dans `src/utils/constants.js` :
-
-```javascript
-export const PRICE = {
-  XOF: 200,
-  EUR: 0.30,
-  USD: 0.33
-}
-```
+- `.card` : carte **statique** (aucun effet de survol)
+- `.card-interactive` : à ajouter uniquement sur les cartes réellement cliquables
+- `.text-gradient` : à réserver au titre principal et à un chiffre clé par écran
+- Focus visible clavier géré globalement via `:focus-visible`
+- `prefers-reduced-motion` respecté (les animations infinies sont neutralisées)
 
 ## 📱 Responsive
 
-L'application est entièrement responsive avec des breakpoints :
-- Mobile : < 768px
-- Tablet : 768px - 1024px
-- Desktop : > 1024px
+Mobile-first : la valeur de base cible le mobile, `sm:` / `md:` agrandissent.
+Les 11 templates sont testés jusqu'à 360px de large — c'est l'écran que voit
+le destinataire, il est prioritaire.
 
-## 🔒 Sécurité
+## ♿ Accessibilité
 
-- Validation côté client de tous les formulaires
-- Sanitization des inputs
-- HTTPS obligatoire en production
-- Pas de données sensibles stockées
+- Libellés `aria-label` sur les boutons sans texte
+- Emojis décoratifs en `aria-hidden`
+- Modale : `role="dialog"`, fermeture par Échap, focus piégé et restitué
+- Lien d'évitement « Aller au contenu »
+- Contrastes : texte secondaire en `text-gray-400` minimum
 
-## 📈 Analytics
-
-Pour ajouter Google Analytics, modifier `src/main.js` :
-
-```javascript
-// Ajouter votre code GA ici
-```
+Une validation WCAG complète nécessite des tests manuels avec technologies
+d'assistance et une revue par un expert accessibilité.
 
 ## 🚢 Déploiement
 
-### Vercel (recommandé)
+### Vercel (frontend)
 
-1. Connecter votre repo GitHub
+1. Connecter le repo
 2. Configurer les variables d'environnement
-3. Deploy automatique à chaque push
+3. `vercel.json` gère déjà les rewrites SPA et le cache des assets
 
-### Netlify
+### Backend
 
-1. `npm run build`
-2. Uploader le dossier `dist/`
-3. Configurer les redirects pour SPA
-
-## 🤝 Contribution
-
-Les contributions sont les bienvenues ! N'hésitez pas à ouvrir une issue ou une pull request.
+Voir `../shoot/README.md`.
 
 ## 📄 Licence
 
@@ -171,8 +144,4 @@ MIT
 
 ## 💬 Support
 
-Pour toute question : support@shootlove.app
-
----
-
-Fait avec ❤️ par Shoot.love
+infinitysoft074@gmail.com

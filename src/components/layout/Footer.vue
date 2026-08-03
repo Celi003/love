@@ -9,7 +9,7 @@
             <span class="text-2xl font-bold text-gradient">Shoot.love</span>
           </div>
           <p class="text-gray-400 text-sm">
-            L'amour en mode fun. Déclare ta flemme sans stress.
+            L'amour en mode fun. Déclare ta flamme sans stress.
           </p>
         </div>
 
@@ -35,13 +35,12 @@
           <h3 class="font-bold mb-4">Contact</h3>
           <ul class="space-y-2 text-sm text-gray-400">
             <li>
-              <a href="mailto:infinitysoft074@gmail.com?subject=Contact%20Shoot.love" class="hover:text-magenta transition-colors">
-                support@shootlove.app
+              <a
+                :href="`mailto:${CONTACT_EMAIL}?subject=Contact%20Shoot.love`"
+                class="hover:text-magenta transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-electric"
+              >
+                {{ CONTACT_EMAIL }}
               </a>
-            </li>
-            <li class="flex space-x-4 mt-4">
-              <a href="#" class="hover:text-magenta transition-colors text-2xl">📱</a>
-              <a href="#" class="hover:text-magenta transition-colors text-2xl">📧</a>
             </li>
           </ul>
         </div>
@@ -56,6 +55,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { CONTACT_EMAIL } from '@/utils/constants'
 
 const currentYear = computed(() => new Date().getFullYear())
 </script>

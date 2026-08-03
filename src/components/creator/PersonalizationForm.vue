@@ -18,6 +18,7 @@
             placeholder="Ex: Kevin"
             :required="!declaration.isAnonymous"
             :disabled="declaration.isAnonymous"
+            :error="errors.senderName"
           />
 
           <div class="flex items-center space-x-3 mt-4">
@@ -51,10 +52,10 @@
                 <option value="reaction" class="bg-dark-bg text-white">Reveal après réaction</option>
                 <option value="response" class="bg-dark-bg text-white">Reveal après réponse</option>
               </select>
-              <p v-if="declaration.isAnonymous" class="text-xs text-gray-500 mt-2">
+              <p v-if="declaration.isAnonymous" class="text-xs text-gray-400 mt-2">
                 🎭 Teaser désactivé car tu es déjà anonyme.
               </p>
-              <p v-else class="text-xs text-gray-500 mt-2">
+              <p v-else class="text-xs text-gray-400 mt-2">
                 💡 Teaser masque ton identité jusqu'à l'action choisie.
               </p>
             </div>
@@ -91,7 +92,7 @@
         <!-- Message -->
         <div class="card">
           <h3 class="text-xl font-bold mb-4">Ta déclaration 💌</h3>
-          
+
           <Input
             v-model="declaration.message"
             label="Ton message"
@@ -103,6 +104,27 @@
             required
             :error="errors.message"
           />
+
+          <!-- Amorces : éviter la page blanche, pas écrire à la place de l'utilisateur -->
+          <div v-if="starters.length" class="mt-4">
+            <p class="text-sm text-gray-300 mb-2">
+              Pas d'inspiration ? Choisis un début, puis adapte-le :
+            </p>
+            <div class="space-y-2">
+              <button
+                v-for="(starter, index) in starters"
+                :key="index"
+                type="button"
+                class="w-full text-left text-sm bg-white/5 hover:bg-white/10 border border-white/10 hover:border-violet-electric/50 rounded-lg px-3 py-2.5 transition-colors"
+                @click="useStarter(starter)"
+              >
+                {{ starter }}
+              </button>
+            </div>
+            <p v-if="starterApplied" class="text-xs text-cyan-bright mt-2">
+              ✏️ À toi de le personnaliser — c'est ce qui fait la différence.
+            </p>
+          </div>
 
           <div class="mt-4 p-4 bg-violet-electric/10 rounded-lg">
             <p class="text-sm text-gray-300">
@@ -144,7 +166,7 @@
               @input="onYoutubeUrlChange"
             />
             
-            <p class="text-xs text-gray-500 mt-2">
+            <p class="text-xs text-gray-400 mt-2">
               💡 Colle un lien YouTube pour utiliser ta chanson préférée
             </p>
           </div>
@@ -158,30 +180,37 @@
             <button
               v-for="emoji in popularEmojis"
               :key="emoji"
+              type="button"
               @click="addEmoji(emoji)"
-              class="text-3xl hover:scale-125 transition-transform"
+              class="text-3xl hover:scale-125 transition-transform disabled:opacity-40"
               :disabled="declaration.emojis.length >= 5"
+              :aria-label="`Ajouter l'emoji ${emoji}`"
             >
-              {{ emoji }}
+              <span aria-hidden="true">{{ emoji }}</span>
             </button>
           </div>
 
           <div v-if="declaration.emojis.length > 0" class="flex flex-wrap gap-2">
-            <span 
-              v-for="(emoji, index) in declaration.emojis" 
+            <span
+              v-for="(emoji, index) in declaration.emojis"
               :key="index"
               class="bg-white/10 px-3 py-1 rounded-full flex items-center space-x-2"
             >
-              <span>{{ emoji }}</span>
-              <button @click="removeEmoji(index)" class="hover:text-red-500">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <span aria-hidden="true">{{ emoji }}</span>
+              <button
+                type="button"
+                @click="removeEmoji(index)"
+                class="hover:text-red-500 rounded"
+                :aria-label="`Retirer l'emoji ${emoji}`"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
             </span>
           </div>
 
-          <p class="text-xs text-gray-500 mt-2">Maximum 5 emojis</p>
+          <p class="text-xs text-gray-400 mt-2">Maximum 5 emojis</p>
         </div>
       </div>
 
@@ -249,7 +278,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useDeclarationStore } from '@/stores/declaration'
-import { MUSIC_OPTIONS } from '@/utils/constants'
+import { MESSAGE_STARTERS, MUSIC_OPTIONS, getTemplateType } from '@/utils/constants'
 import { validateMessage, validateRecipientName } from '@/utils/validation'
 import Input from '@/components/common/Input.vue'
 import Button from '@/components/common/Button.vue'
@@ -264,9 +293,26 @@ const musicOptions = MUSIC_OPTIONS
 const popularEmojis = ['❤️', '💕', '💘', '💖', '💗', '💓', '💞', '💝', '🌹', '🌺', '✨', '⭐', '💫', '🎵', '🎶', '😍', '🥰', '😘']
 
 const errors = ref({
+  senderName: '',
   recipientName: '',
   message: ''
 })
+
+const starterApplied = ref(false)
+
+// Amorces adaptées au template choisi, avec le prénom du destinataire injecté.
+const starters = computed(() => {
+  const type = getTemplateType(declaration.value.template)
+  const pool = MESSAGE_STARTERS[type] || MESSAGE_STARTERS.love
+  const name = declaration.value.recipientName?.trim() || 'toi'
+
+  return pool.map((text) => text.replaceAll('{name}', name))
+})
+
+function useStarter(text) {
+  declaration.value.message = text
+  starterApplied.value = true
+}
 
 function addEmoji(emoji) {
   if (declaration.value.emojis.length < 5) {
@@ -285,11 +331,18 @@ function getMusicName(musicId) {
 
 function validateForm() {
   errors.value = {
+    senderName: '',
     recipientName: '',
     message: ''
   }
 
   let isValid = true
+
+  // Le champ était marqué `required` sans jamais être validé.
+  if (!declaration.value.isAnonymous && !declaration.value.senderName?.trim()) {
+    errors.value.senderName = 'Indique ton prénom (ou coche « Rester anonyme »)'
+    isValid = false
+  }
 
   if (!validateRecipientName(declaration.value.recipientName)) {
     errors.value.recipientName = 'Le prénom doit contenir au moins 2 caractères'

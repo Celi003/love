@@ -2,28 +2,51 @@
   <div class="min-h-screen relative overflow-hidden">
     <!-- Intro Animation -->
     <transition name="intro">
-      <div 
-        v-if="showIntro" 
+      <div
+        v-if="showIntro"
         class="fixed inset-0 bg-black z-50 flex items-center justify-center px-4"
       >
-        <div class="text-center space-y-4 sm:space-y-6 animate-pulse">
-          <div class="text-4xl sm:text-5xl md:text-6xl mb-2 sm:mb-4">💌</div>
-          <h2 class="text-2xl sm:text-3xl md:text-4xl font-bold px-4">
+        <div class="text-center space-y-4 sm:space-y-6">
+          <div class="text-4xl sm:text-5xl md:text-6xl mb-2 sm:mb-4" aria-hidden="true">💌</div>
+          <h2 class="text-2xl sm:text-3xl md:text-4xl font-bold px-4" aria-live="polite">
             {{ introMessages[introStep] }}
           </h2>
-          <div class="text-4xl sm:text-5xl md:text-6xl animate-bounce">💘</div>
+          <div class="text-4xl sm:text-5xl md:text-6xl animate-bounce" aria-hidden="true">💘</div>
         </div>
+
+        <!-- Laisser la main à l'utilisateur : l'intro ne doit jamais bloquer -->
+        <button
+          class="absolute bottom-6 right-6 text-sm text-gray-400 hover:text-white border border-white/20 hover:border-white/40 rounded-full px-4 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-electric"
+          @click="skipIntro"
+        >
+          Passer →
+        </button>
       </div>
     </transition>
 
     <!-- Main Content -->
-    <div v-if="!showIntro" class="pt-8 sm:pt-12 pb-12 sm:pb-20">
+    <main v-if="!showIntro" id="main-content" class="pt-8 sm:pt-12 pb-12 sm:pb-20">
       <div class="container mx-auto px-4">
         <!-- Loading State -->
         <div v-if="loading" class="max-w-2xl mx-auto text-center py-12 sm:py-20">
           <div class="text-6xl sm:text-7xl md:text-8xl mb-4 sm:mb-6 animate-pulse">💌</div>
           <h2 class="text-2xl sm:text-3xl font-bold mb-4">Chargement de la déclaration...</h2>
           <div class="w-12 h-12 sm:w-16 sm:h-16 border-4 border-violet-electric border-t-transparent rounded-full animate-spin mx-auto"></div>
+        </div>
+
+        <!-- Paiement en attente -->
+        <div v-else-if="paymentPending" class="max-w-2xl mx-auto text-center py-12 sm:py-20 px-4">
+          <div class="text-6xl sm:text-7xl md:text-8xl mb-4 sm:mb-6" aria-hidden="true">⏳</div>
+          <h2 class="text-2xl sm:text-3xl md:text-4xl font-bold mb-3 sm:mb-4">
+            Déclaration bientôt disponible
+          </h2>
+          <p class="text-sm sm:text-base text-gray-400 mb-6 sm:mb-8">
+            Le paiement de cette déclaration n'est pas encore confirmé.
+            Réessaie dans quelques instants.
+          </p>
+          <Button variant="primary" @click="reloadPage">
+            Réessayer
+          </Button>
         </div>
 
         <!-- Declaration Content -->
@@ -59,7 +82,7 @@
                   <div v-if="teaserMode === 'reaction'" class="mt-3 inline-flex items-center gap-2 bg-white/5 border border-white/10 rounded-full px-4 py-2">
                     <span class="text-sm text-gray-300">Réactions:</span>
                     <span class="font-bold text-cyan-bright">{{ quickReactionsTotal }}</span>
-                    <span class="text-sm text-gray-500">/ 1</span>
+                    <span class="text-sm text-gray-400">/ 1</span>
                   </div>
                 </div>
               </div>
@@ -105,11 +128,13 @@
                     <button
                       v-for="emoji in quickReactionEmojis"
                       :key="emoji"
+                      type="button"
                       class="px-4 py-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition"
                       :disabled="quickReactionLoading"
+                      :aria-label="`Réagir avec ${emoji}`"
                       @click="sendQuickReactionClick(emoji)"
                     >
-                      <span class="text-xl">{{ emoji }}</span>
+                      <span class="text-xl" aria-hidden="true">{{ emoji }}</span>
                       <span v-if="quickReactionCounts[emoji]" class="ml-2 text-xs text-gray-400">
                         x{{ quickReactionCounts[emoji] }}
                       </span>
@@ -302,7 +327,7 @@
           </div>
         </div>
       </div>
-    </div>
+    </main>
 
     <!-- Response Modal -->
     <Modal
@@ -405,7 +430,10 @@ const store = useDeclarationStore()
 
 const showIntro = ref(true)
 const introStep = ref(0)
+const introSkipped = ref(false)
+let introTimeoutId = null
 const loading = ref(true)
+const paymentPending = ref(false)
 const declaration = ref(null)
 const responded = ref(false)
 const showResponseModal = ref(false)
@@ -575,21 +603,33 @@ const templateComponent = computed(() => {
 })
 
 onMounted(async () => {
-  // Intro sequence
-  await playIntroSequence()
-  
-  // Load declaration
   const id = route.params.id
-  declaration.value = await store.getDeclaration(id)
+
+  // Le chargement démarre EN PARALLÈLE de l'intro : quand l'animation se
+  // termine, la déclaration est déjà là (avant, on attendait 5,5s puis on
+  // lançait seulement le fetch).
+  const declarationPromise = store.getDeclaration(id)
+
+  await playIntroSequence()
+
+  declaration.value = await declarationPromise
+
+  // Déclaration créée mais paiement non confirmé : état distinct du 404.
+  if (declaration.value?.unavailable === 'payment') {
+    paymentPending.value = true
+    declaration.value = null
+    loading.value = false
+    return
+  }
 
   // Mémoriser si le Teaser cachait l'identité au départ
   wasTeaserHidden.value = !!declaration.value && !declaration.value.isAnonymous && (declaration.value.teaserMode || 'none') === 'response'
-  
+
   // Check if already responded
   if (declaration.value && declaration.value.responded) {
     responded.value = true
   }
-  
+
   // Fin du chargement
   loading.value = false
 
@@ -600,14 +640,31 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   if (nowIntervalId) window.clearInterval(nowIntervalId)
+  if (introTimeoutId) window.clearTimeout(introTimeoutId)
 })
 
+function skipIntro() {
+  introSkipped.value = true
+  showIntro.value = false
+}
+
+function reloadPage() {
+  window.location.reload()
+}
+
 async function playIntroSequence() {
+  // ~2,6s au total (contre 5,5s avant) : assez pour le suspense,
+  // assez court pour ne pas faire fuir.
+  const durations = [1100, 900, 600]
+
   for (let i = 0; i < introMessages.length; i++) {
+    if (introSkipped.value) break
     introStep.value = i
-    await new Promise(resolve => setTimeout(resolve, i === introMessages.length - 1 ? 1500 : 2000))
+    await new Promise((resolve) => {
+      introTimeoutId = window.setTimeout(resolve, durations[i] ?? 800)
+    })
   }
-  
+
   showIntro.value = false
 }
 

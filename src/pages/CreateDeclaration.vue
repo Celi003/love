@@ -2,7 +2,7 @@
   <div class="min-h-screen">
     <Header />
     
-    <main class="pt-24 pb-12">
+    <main id="main-content" class="pt-24 pb-12">
       <div class="container mx-auto px-4 max-w-6xl">
         <!-- Loading après paiement -->
         <div v-if="processingPayment" class="text-center py-20">
@@ -27,7 +27,7 @@
                     'w-10 h-10 rounded-full flex items-center justify-center font-bold transition-all',
                     currentStep >= step 
                       ? 'bg-gradient-to-r from-magenta to-violet-electric text-white' 
-                      : 'bg-white/10 text-gray-500'
+                      : 'bg-white/10 text-gray-400'
                   ]"
                 >
                   {{ step }}
@@ -44,7 +44,7 @@
             
             <div class="text-center">
               <p class="text-gray-400">{{ stepTitles[currentStep - 1] }}</p>
-              <p class="text-sm text-gray-500 mt-1">Tu as déjà fait {{ progress }}% du chemin !</p>
+              <p class="text-sm text-gray-400 mt-1">Tu as déjà fait {{ progress }}% du chemin !</p>
             </div>
           </div>
 
@@ -140,41 +140,31 @@ const currentStepComponent = computed(() => {
 // Gérer le retour après paiement MoneyFusion
 onMounted(async () => {
   const paymentReturn = handlePaymentReturn()
-  
+
   if (paymentReturn && paymentReturn.declaration) {
-    // L'utilisateur revient du paiement
     processingPayment.value = true
     pendingPaymentData.value = paymentReturn
-    
+
     try {
-      console.log('🔄 Retour après paiement, création de la déclaration...', paymentReturn.declaration)
-      
-      // Restaurer la déclaration dans le store
+      // La déclaration a été créée AVANT la redirection vers MoneyFusion.
+      // Ici on la restaure simplement ; c'est le webhook qui confirme
+      // le paiement côté serveur.
       store.currentDeclaration = paymentReturn.declaration
-      
-      // Sauvegarder la déclaration dans le backend
-      console.log('📤 Envoi vers l\'API backend...')
-      await store.saveDeclaration()
-      
-      console.log('✅ Déclaration créée avec succès:', store.currentDeclaration.id)
-      
-      // Passer directement à l'étape de confirmation
+
+      if (!store.currentDeclaration.id) {
+        // Cas limite : création interrompue avant la redirection.
+        await store.saveDeclaration()
+      }
+
+      store.clearDraft()
       store.setStep(5)
       processingPayment.value = false
-      
-      console.log('✅ Déclaration créée avec succès après paiement')
     } catch (error) {
-      console.error('❌ Erreur lors de la création après paiement:', error)
-      console.error('📋 Détails de l\'erreur:', {
-        message: error.message,
-        response: error.response?.data,
-        status: error.response?.status
-      })
-      
+      console.error('Erreur lors de la finalisation après paiement:', error)
+
       processingPayment.value = false
-      
-      // Afficher un modal d'erreur avec possibilité de réessayer
-      paymentErrorMessage.value = error.response?.data?.message || error.message || 'Erreur de connexion au serveur'
+      paymentErrorMessage.value =
+        error.response?.data?.message || error.message || 'Erreur de connexion au serveur'
       showPaymentError.value = true
     }
   }
@@ -182,30 +172,24 @@ onMounted(async () => {
 
 async function retryCreation() {
   if (!pendingPaymentData.value) return
-  
+
   showPaymentError.value = false
   processingPayment.value = true
-  
+
   try {
-    console.log('🔄 Nouvelle tentative de création...')
-    
-    // Restaurer la déclaration
     store.currentDeclaration = pendingPaymentData.value.declaration
-    
-    // Réessayer la sauvegarde
     await store.saveDeclaration()
-    
-    console.log('✅ Déclaration créée avec succès à la deuxième tentative')
-    
-    // Passer à la confirmation
+
+    store.clearDraft()
     store.setStep(5)
     processingPayment.value = false
     pendingPaymentData.value = null
   } catch (error) {
-    console.error('❌ Échec de la nouvelle tentative:', error)
-    
+    console.error('Échec de la nouvelle tentative:', error)
+
     processingPayment.value = false
-    paymentErrorMessage.value = error.response?.data?.message || error.message || 'Erreur de connexion au serveur'
+    paymentErrorMessage.value =
+      error.response?.data?.message || error.message || 'Erreur de connexion au serveur'
     showPaymentError.value = true
   }
 }

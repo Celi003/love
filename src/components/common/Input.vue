@@ -14,6 +14,8 @@
       :required="required"
       :disabled="disabled"
       :maxlength="maxLength"
+      :aria-invalid="error ? 'true' : undefined"
+      :aria-describedby="describedBy"
       :class="[
         'input-field w-full',
         { 'resize-none': type === 'textarea' },
@@ -24,8 +26,14 @@
     />
 
     <div class="flex justify-between items-center">
-      <span v-if="error" class="text-red-500 text-sm">{{ error }}</span>
-      <span v-if="maxLength && showCounter" class="text-gray-400 text-sm ml-auto">
+      <span v-if="error" :id="`${inputId}-error`" class="text-red-500 text-sm" role="alert">
+        {{ error }}
+      </span>
+      <span
+        v-if="maxLength && showCounter"
+        :id="`${inputId}-counter`"
+        class="text-gray-400 text-sm ml-auto"
+      >
         {{ characterCount }}/{{ maxLength }}
       </span>
     </div>
@@ -80,10 +88,19 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue'])
 
-const inputId = ref(`input-${Math.random().toString(36).substr(2, 9)}`)
+// `substr` est déprécié ; useId n'existe pas en Vue 3.4 → compteur local.
+let uidCounter = 0
+const inputId = ref(`input-${++uidCounter}-${Math.random().toString(36).slice(2, 9)}`)
 
 const characterCount = computed(() => {
   return props.modelValue ? props.modelValue.toString().length : 0
+})
+
+const describedBy = computed(() => {
+  const ids = []
+  if (props.error) ids.push(`${inputId.value}-error`)
+  if (props.maxLength && props.showCounter) ids.push(`${inputId.value}-counter`)
+  return ids.length ? ids.join(' ') : undefined
 })
 
 function handleInput(event) {

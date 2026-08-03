@@ -6,9 +6,21 @@
   body {
     @apply bg-dark-bg text-white font-inter;
   }
-  
+
   h1, h2, h3, h4, h5, h6 {
     @apply font-poppins font-bold;
+  }
+
+  /* Focus visible cohérent sur tout ce qui est interactif.
+     `:focus-visible` ne s'affiche qu'au clavier : aucun anneau parasite
+     à la souris. */
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    @apply outline-none ring-2 ring-violet-electric ring-offset-2 ring-offset-dark-bg;
   }
 }
 
@@ -16,36 +28,58 @@
   .btn-primary {
     @apply bg-gradient-to-r from-magenta to-violet-electric text-white px-8 py-4 rounded-full font-semibold transition-all duration-300 shadow-lg hover:shadow-2xl hover:-translate-y-1;
   }
-  
+
   .btn-secondary {
     @apply bg-violet-electric/10 border-2 border-violet-electric text-violet-electric px-8 py-4 rounded-full font-semibold backdrop-blur-lg transition-all duration-300 hover:bg-violet-electric hover:text-white;
   }
-  
+
+  /* Carte statique : pas d'effet de survol, elle ne réagit pas au clic. */
   .card {
-    @apply bg-gradient-to-br from-dark-secondary to-dark-bg border border-violet-electric/20 rounded-2xl p-6 transition-all duration-300 hover:border-violet-electric hover:-translate-y-1 hover:shadow-xl hover:shadow-violet-electric/30;
+    @apply bg-gradient-to-br from-dark-secondary to-dark-bg border border-violet-electric/20 rounded-2xl p-6;
   }
-  
+
+  /* Carte cliquable : le survol signale l'interactivité.
+     (Avant, `.card` levait TOUTES les cartes, même non cliquables.) */
+  .card-interactive {
+    @apply transition-all duration-300 hover:border-violet-electric hover:-translate-y-1 hover:shadow-xl hover:shadow-violet-electric/30;
+  }
+
   .input-field {
     @apply bg-white/5 border-2 border-violet-electric/30 rounded-xl px-5 py-3.5 text-white transition-all duration-200 focus:border-violet-electric focus:ring-4 focus:ring-violet-electric/10 focus:outline-none;
   }
-  
+
   .glassmorphism {
     @apply bg-white/5 backdrop-blur-xl border border-white/10;
   }
 }
 
 @layer utilities {
+  /* À réserver au titre principal et à UN chiffre clé par écran :
+     un dégradé partout ne met plus rien en valeur. */
   .text-gradient {
     @apply bg-gradient-to-r from-magenta via-violet-electric to-cyan-bright bg-clip-text text-transparent;
   }
-  
+
   .glow-effect {
     box-shadow: 0 0 20px rgba(131, 56, 236, 0.5);
   }
-  
+
   .neon-border {
     border: 2px solid;
     border-image: linear-gradient(135deg, #FF006E, #8338EC, #06FFF0) 1;
+  }
+
+  /* Masque visuellement sans masquer aux lecteurs d'écran. */
+  .sr-only-focusable:not(:focus):not(:focus-within) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
   }
 }
 
@@ -79,4 +113,18 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: linear-gradient(180deg, #FF006E, #8338EC);
+}
+
+/* Respect de prefers-reduced-motion.
+   Le site a beaucoup d'animations infinies (glow, cœurs flottants, rebonds) :
+   elles peuvent provoquer nausées et gêne vestibulaire. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

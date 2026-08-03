@@ -121,8 +121,11 @@
               <span v-else-if="statusData.opened">✅ Ouvert</span>
               <span v-else>⏳ Pas encore</span>
             </div>
-            <div v-if="statusData.openedAt" class="text-xs text-gray-500 mt-1">
+            <div v-if="statusData.openedAt" class="text-xs text-gray-400 mt-1">
               {{ formatDate(statusData.openedAt) }}
+            </div>
+            <div v-if="statusData.openCount > 1" class="text-xs text-cyan-bright mt-1">
+              Vu {{ statusData.openCount }} fois
             </div>
           </div>
 
@@ -133,13 +136,13 @@
               <span v-else-if="statusData.responded">💌 Répondu</span>
               <span v-else>⏳ Pas encore</span>
             </div>
-            <div v-if="statusData.respondedAt" class="text-xs text-gray-500 mt-1">
+            <div v-if="statusData.respondedAt" class="text-xs text-gray-400 mt-1">
               {{ formatDate(statusData.respondedAt) }}
             </div>
           </div>
         </div>
 
-        <div class="mt-4 text-xs text-gray-500">
+        <div class="mt-4 text-xs text-gray-400">
           Refresh auto toutes les 30s.
         </div>
       </div>
@@ -151,22 +154,28 @@
       
       <div class="flex justify-center gap-4">
         <button
+          type="button"
           @click="shareOnSocial('facebook')"
           class="bg-blue-600 hover:bg-blue-700 p-4 rounded-xl transition-all"
+          aria-label="Partager sur Facebook"
         >
-          <span class="text-2xl">📘</span>
+          <span class="text-2xl" aria-hidden="true">📘</span>
         </button>
         <button
+          type="button"
           @click="shareOnSocial('twitter')"
           class="bg-sky-500 hover:bg-sky-600 p-4 rounded-xl transition-all"
+          aria-label="Partager sur X (Twitter)"
         >
-          <span class="text-2xl">🐦</span>
+          <span class="text-2xl" aria-hidden="true">🐦</span>
         </button>
         <button
+          type="button"
           @click="shareOnSocial('whatsapp-share')"
           class="bg-green-600 hover:bg-green-700 p-4 rounded-xl transition-all"
+          aria-label="Partager sur WhatsApp"
         >
-          <span class="text-2xl">📱</span>
+          <span class="text-2xl" aria-hidden="true">📱</span>
         </button>
       </div>
     </div>
@@ -261,39 +270,31 @@ const statusLoading = ref(false)
 const statusData = ref({
   opened: false,
   openedAt: null,
+  openCount: 0,
   responded: false,
   respondedAt: null
 })
 
 let statusIntervalId = null
+let confettiTimeoutId = null
+let whatsappToastId = null
 
-onMounted(() => {
-  // Lancer les confettis
-  confetti({
-    particleCount: 100,
-    spread: 70,
-    origin: { y: 0.6 }
-  })
+const prefersReducedMotion = () =>
+  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-  // Répéter après 1 seconde
-  setTimeout(() => {
-    confetti({
-      particleCount: 50,
-      angle: 60,
-      spread: 55,
-      origin: { x: 0 }
-    })
-    confetti({
-      particleCount: 50,
-      angle: 120,
-      spread: 55,
-      origin: { x: 1 }
-    })
-  }, 1000)
+onMounted(async () => {
+  // Confettis (sauf si l'utilisateur préfère limiter les animations)
+  if (!prefersReducedMotion()) {
+    confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } })
 
-  // Si WhatsApp et qu'on a le lien, afficher une alerte
+    confettiTimeoutId = setTimeout(() => {
+      confetti({ particleCount: 50, angle: 60, spread: 55, origin: { x: 0 } })
+      confetti({ particleCount: 50, angle: 120, spread: 55, origin: { x: 1 } })
+    }, 1000)
+  }
+
   if (declaration.value.contactType === 'whatsapp') {
-    setTimeout(() => {
+    whatsappToastId = setTimeout(() => {
       toast.value = {
         show: true,
         message: '📱 N\'oublie pas d\'envoyer le lien via WhatsApp !',
@@ -301,27 +302,31 @@ onMounted(() => {
       }
     }, 2000)
   }
-})
 
-onMounted(async () => {
   await refreshStatus()
-  statusIntervalId = window.setInterval(() => {
-    refreshStatus()
-  }, 30000)
+  statusIntervalId = window.setInterval(refreshStatus, 30000)
 })
 
 onBeforeUnmount(() => {
   if (statusIntervalId) window.clearInterval(statusIntervalId)
+  if (confettiTimeoutId) clearTimeout(confettiTimeoutId)
+  if (whatsappToastId) clearTimeout(whatsappToastId)
 })
 
 async function refreshStatus() {
-  if (!declaration.value?.id) return
+  const id = declaration.value?.id
+  if (!id) return
+
+  const ownerToken = declaration.value.ownerToken || store.getOwnerToken(id)
+  if (!ownerToken) return
+
   try {
     statusLoading.value = true
-    const data = await fetchDeclarationStatus(declaration.value.id)
+    const data = await fetchDeclarationStatus(id, ownerToken)
     statusData.value = {
       opened: !!data.opened,
       openedAt: data.openedAt || null,
+      openCount: data.openCount || 0,
       responded: !!data.responded,
       respondedAt: data.respondedAt || null
     }
@@ -381,42 +386,8 @@ function shareChainWhatsApp() {
   window.open(`https://wa.me/?text=${text}`, '_blank')
 }
 
-function sendViaWhatsApp() {
-  // Utiliser le lien généré par le backend si disponible, sinon générer localement
-  if (declaration.value.whatsappUrl) {
-    window.open(declaration.value.whatsappUrl, '_blank')
-  } else {
-    const message = encodeURIComponent(
-      `💘 ${declaration.value.senderName || 'Quelqu\'un'} a quelque chose à te dire...\n\n` +
-      `Clique ici : ${shareUrl.value}`
-    )
-    const cleanNumber = declaration.value.recipientContact.replace(/\D/g, '')
-    window.open(`https://wa.me/${cleanNumber}?text=${message}`, '_blank')
-  }
-  
-  // Afficher confirmation
-  toast.value = {
-    show: true,
-    message: '✅ WhatsApp ouvert ! Envoie le message maintenant',
-    type: 'success'
-  }
-}
-
-function sendViaEmail() {
-  const subject = encodeURIComponent('💘 Un message spécial pour toi')
-  const body = encodeURIComponent(
-    `Bonjour,\n\n` +
-    `${declaration.value.senderName || 'Quelqu\'un'} a quelque chose à te dire...\n\n` +
-    `Découvre le message ici : ${shareUrl.value}\n\n` +
-    `---\n` +
-    `Shoot.love - L'amour en mode fun 💘`
-  )
-  
-  window.open(`mailto:${declaration.value.recipientContact}?subject=${subject}&body=${body}`, '_blank')
-}
-
 function shareOnSocial(platform) {
-  const text = encodeURIComponent('J\'ai osé sur Shoot.love et ça a marché ! 🔥 73% de taux de succès. À ton tour de shooter ton shot ! 💘')
+  const text = encodeURIComponent('J\'ai osé sur Shoot.love 🔥 À ton tour de shooter ton shot ! 💘')
   const url = encodeURIComponent(window.location.origin)
   
   const urls = {

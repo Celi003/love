@@ -1,169 +1,149 @@
-# 🚀 Guide de Démarrage Rapide - Shoot.love
+# 🚀 Démarrage rapide — Shoot.love
 
-## Étape 1 : Installer le Frontend
+Le projet a deux parties, à lancer en parallèle :
 
-```bash
-# Depuis la racine du projet
-npm install
+| Dossier | Rôle |
+|---|---|
+| `love/` | Frontend Vue 3 + Vite + Tailwind |
+| `shoot/` | Backend Django + Django REST Framework |
+
+---
+
+## 1. Backend (Django)
+
+```powershell
+cd shoot
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+
+Copy-Item .env.example .env
 ```
 
-## Étape 2 : Installer le Backend
+Pour un démarrage local, il suffit de ces trois lignes dans `shoot/.env` :
 
-```bash
-cd server
-npm install
-cd ..
-```
-
-## Étape 3 : Configurer les variables d'environnement
-
-### Frontend (.env)
-Le fichier `.env` existe déjà. Mettre à jour si nécessaire :
 ```env
-VITE_MONEYFUSION_API_URL=https://votre-api-moneyfusion.com
-VITE_APP_URL=http://localhost:5173
-VITE_API_URL=http://localhost:3000/api
-```
-
-### Backend (server/.env)
-```bash
-cd server
-cp .env.example .env
-```
-
-Éditer `server/.env` avec vos credentials email :
-
-#### Pour Gmail (développement) :
-```env
-PORT=3000
+DEBUG=True
 FRONTEND_URL=http://localhost:5173
-
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_SECURE=false
-SMTP_USER=votre.email@gmail.com
-SMTP_PASS=votre_mot_de_passe_application
-SMTP_FROM=votre.email@gmail.com
+ALLOW_UNVERIFIED_PAYMENTS=True
 ```
 
-**Important pour Gmail :**
-1. Activer l'authentification à 2 facteurs
-2. Générer un "Mot de passe d'application" sur : https://myaccount.google.com/apppasswords
-3. Utiliser ce mot de passe dans SMTP_PASS
+`DEBUG=True` fournit une clé secrète de développement et bascule sur SQLite :
+pas besoin de configurer PostgreSQL pour tester.
 
-## Étape 4 : Lancer les serveurs
+```powershell
+python manage.py migrate
+python manage.py runserver
+```
 
-### Terminal 1 - Backend
-```bash
-cd server
+✅ API sur `http://localhost:8000`
+
+---
+
+## 2. Frontend (Vue)
+
+Dans un **second terminal** :
+
+```powershell
+cd love
+npm install
+
+Copy-Item .env.example .env
+```
+
+Dans `love/.env` :
+
+```env
+VITE_API_URL=http://127.0.0.1:8000/api
+VITE_MONEYFUSION_API_URL=
+VITE_APP_URL=http://localhost:5173
+```
+
+Laisser `VITE_MONEYFUSION_API_URL` **vide** court-circuite le paiement : on peut
+parcourir tout le tunnel sans payer.
+
+```powershell
 npm run dev
 ```
-✅ API disponible sur http://localhost:3000
 
-### Terminal 2 - Frontend
-```bash
-# Depuis la racine
-npm run dev
-```
-✅ Application disponible sur http://localhost:5173
+✅ Application sur `http://localhost:5173`
 
-## 🎯 Tester l'application
+---
 
-1. Ouvrir http://localhost:5173
-2. Cliquer sur "Créer ma déclaration"
-3. Suivre les étapes :
-   - Choisir un template
-   - Personnaliser le message
-   - Prévisualiser
-   - Remplir les infos (email destinataire)
-   - ⚠️ Pour le paiement MoneyFusion, configurer l'API URL
+## 3. Tester le parcours complet
 
-4. Le destinataire recevra un email automatiquement
-5. Quand il répond, l'expéditeur reçoit un email automatique
+1. Ouvrir `http://localhost:5173`
+2. « Créer ma déclaration » → choisir un template
+3. Écrire le message (20 caractères minimum ; les amorces proposées aident)
+4. Prévisualiser
+5. Renseigner email + téléphone, accepter les conditions, valider
+6. L'écran de confirmation affiche le lien `/d/:id`
+7. Ouvrir ce lien (idéalement en navigation privée) pour voir la page côté
+   destinataire, et répondre
 
-## 🔧 Configuration Email (Options)
+---
 
-### Mailtrap (pour tester sans envoyer de vrais emails)
-```env
-SMTP_HOST=smtp.mailtrap.io
-SMTP_PORT=2525
-SMTP_SECURE=false
-SMTP_USER=votre_username_mailtrap
-SMTP_PASS=votre_password_mailtrap
-SMTP_FROM=test@shootlove.app
-```
+## 4. Vérifier que tout fonctionne
 
-Créer un compte gratuit sur https://mailtrap.io
+```powershell
+# Backend
+cd shoot
+python manage.py test love
 
-### SendGrid (pour la production)
-```env
-SMTP_HOST=smtp.sendgrid.net
-SMTP_PORT=587
-SMTP_SECURE=false
-SMTP_USER=apikey
-SMTP_PASS=votre_clé_api_sendgrid
-SMTP_FROM=noreply@shootlove.app
-```
-
-## 📊 Structure du projet
-
-```
-Shootlove/
-├── src/                    # Frontend Vue.js
-│   ├── components/         # Composants réutilisables
-│   ├── pages/             # Pages de l'application
-│   ├── services/          # API et services
-│   └── stores/            # État global (Pinia)
-│
-├── server/                # Backend Node.js
-│   ├── routes/            # Routes API
-│   ├── services/          # Email et storage
-│   └── data/              # Stockage JSON (auto-créé)
-│
-└── README.md
-```
-
-## ✅ Vérifier que tout fonctionne
-
-### Backend
-```bash
-curl http://localhost:3000/api/health
-```
-Réponse attendue : `{"status":"ok","message":"Shoot.love API is running"}`
-
-### Frontend
-Ouvrir http://localhost:5173 dans le navigateur
-
-## 🐛 Dépannage
-
-### Le backend ne démarre pas
-- Vérifier que le port 3000 est libre
-- Vérifier que node_modules est installé dans `server/`
-- Vérifier le fichier `.env` dans `server/`
-
-### Emails non envoyés
-- Vérifier les credentials SMTP dans `server/.env`
-- Vérifier les logs du serveur backend
-- Tester avec Mailtrap d'abord
-
-### Erreur CORS
-- Vérifier que `FRONTEND_URL` dans `server/.env` correspond à l'URL du frontend
-- Vérifier que le backend tourne
-
-## 🚀 Déploiement
-
-### Frontend (Vercel/Netlify)
-```bash
+# Frontend
+cd love
+npm test
 npm run build
-# Upload le dossier dist/
 ```
 
-### Backend (Heroku/Render/Railway)
-Configurer les variables d'environnement dans votre plateforme de déploiement
+---
 
-## 📞 Support
+## Avant de passer en production
 
-Pour toute question : support@shootlove.app
+Ces points ne sont pas optionnels :
+
+- [ ] `DEBUG=False` **et** `DJANGO_SECRET_KEY` renseignée
+      (le serveur refuse de démarrer sans)
+- [ ] `ALLOW_UNVERIFIED_PAYMENTS=False` — sinon le paiement est contournable
+- [ ] `MONEYFUSION_WEBHOOK_TOKEN` défini côté backend **et** côté MoneyFusion
+- [ ] `VITE_PAYMENT_WEBHOOK_URL` pointe vers le webhook public du backend
+- [ ] `ALLOWED_HOSTS` et `CORS_ALLOWED_ORIGINS` limités à tes domaines
+- [ ] Identifiants PostgreSQL fournis par variables d'environnement
+- [ ] `python manage.py check --deploy` ne remonte plus rien de bloquant
+
+---
+
+## Problèmes courants
+
+**Erreur CORS**
+Vérifier que `http://localhost:5173` figure dans `CORS_ALLOWED_ORIGINS`
+et que le backend tourne bien.
+
+**`GET /api/declarations/:id/` renvoie 402**
+Le paiement n'est pas confirmé. En local : `ALLOW_UNVERIFIED_PAYMENTS=True`.
+
+**Le suivi (ouverture / réponse) reste vide**
+Il exige le `ownerToken` reçu à la création, conservé en `localStorage`.
+Changer de navigateur ou vider le stockage le fait perdre.
+
+**Aucun email n'est envoyé**
+Attendu sans `BREVO_API_KEY` : l'envoi est ignoré avec un avertissement en log,
+sans bloquer la création.
+
+**Le nom de l'expéditeur n'apparaît pas côté destinataire**
+C'est le comportement voulu si la déclaration est anonyme ou si un mode Teaser
+est actif : le serveur retire l'identité de la réponse HTTP.
+
+---
+
+## Déploiement
+
+**Frontend (Vercel)** — connecter le repo, configurer les variables
+d'environnement. `vercel.json` gère déjà les rewrites SPA.
+
+**Backend (Render / Railway)** — `build.sh` installe les dépendances et applique
+les migrations. Configurer toutes les variables d'environnement sur la
+plateforme.
 
 ---
 

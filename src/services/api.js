@@ -77,10 +77,16 @@ export async function fetchDeclaration(id) {
   }
 }
 
-// Récupérer le statut d'une déclaration (sans marquer comme ouverte)
-export async function fetchDeclarationStatus(id) {
+/**
+ * Statut d'une déclaration pour son expéditeur.
+ * Nécessite le ownerToken renvoyé à la création (aucune donnée du
+ * destinataire n'est exposée sans ce jeton).
+ */
+export async function fetchDeclarationStatus(id, ownerToken) {
   try {
-    const response = await api.get(`/declarations/${id}/status/`)
+    const response = await api.get(`/declarations/${id}/status/`, {
+      params: ownerToken ? { token: ownerToken } : {}
+    })
     return toCamelCase(response.data)
   } catch (error) {
     console.error('Error fetching declaration status:', error)
@@ -136,7 +142,7 @@ export async function sendThreadMessage(declarationId, message) {
   }
 }
 
-// Récupérer les statistiques
+// Récupérer les statistiques (agrégées, sans données personnelles)
 export async function fetchStats() {
   try {
     const response = await api.get('/declarations/stats/')
@@ -147,26 +153,25 @@ export async function fetchStats() {
   }
 }
 
-// Récupérer les statistiques par période
-export async function fetchStatsByPeriod(period = 'week') {
-  try {
-    const response = await api.get(`/stats/period/${period}`)
-    return response.data
-  } catch (error) {
-    console.error('Error fetching period stats:', error)
-    throw error
-  }
-}
+/**
+ * Templates les plus utilisés, dérivés de /declarations/stats/.
+ * (Il n'existe pas d'endpoint dédié côté backend : les anciens appels à
+ * /stats/templates et /stats/period/:p renvoyaient un 404.)
+ */
+export async function fetchTopTemplates(limit = 5) {
+  const stats = await fetchStats()
+  const templateStats = stats.templateStats || []
 
-// Récupérer les top templates
-export async function fetchTopTemplates() {
-  try {
-    const response = await api.get('/stats/templates')
-    return response.data
-  } catch (error) {
-    console.error('Error fetching top templates:', error)
-    throw error
-  }
+  return templateStats
+    .map((item) => ({
+      template: item.template,
+      count: item.count || 0,
+      successRate: item.count
+        ? Math.round(((item.responded || 0) / item.count) * 100)
+        : 0
+    }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, limit)
 }
 
 export default api

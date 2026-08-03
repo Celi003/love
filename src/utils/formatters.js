@@ -1,12 +1,19 @@
 // Utilitaires de formatage
 
+import { PRICE } from '@/utils/constants'
+
 export function formatPrice(currency = 'XOF') {
-  const prices = {
-    XOF: '200 F CFA',
-    EUR: '0.30 €',
-    USD: '$0.33'
+  // Les montants viennent de constants.js pour éviter deux sources
+  // de vérité qui se désynchronisent.
+  const formatters = {
+    XOF: (v) => `${v} F CFA`,
+    EUR: (v) => `${v.toFixed(2).replace('.', ',')} €`,
+    USD: (v) => `$${v.toFixed(2)}`
   }
-  return prices[currency] || prices.XOF
+
+  const format = formatters[currency] || formatters.XOF
+  const amount = PRICE[currency] ?? PRICE.XOF
+  return format(amount)
 }
 
 export function formatDate(dateString) {

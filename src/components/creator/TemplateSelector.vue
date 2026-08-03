@@ -11,7 +11,7 @@
         :key="template.id"
         @click="selectTemplate(template.id)"
         :class="[
-          'card cursor-pointer relative overflow-hidden group',
+          'card card-interactive cursor-pointer relative overflow-hidden group',
           selectedTemplate === template.id ? 'ring-4 ring-violet-electric' : ''
         ]"
       >

@@ -3,29 +3,38 @@
     <div class="flex items-center space-x-4">
       <!-- Play/Pause Button -->
       <button
+        type="button"
         @click="togglePlay"
-        class="w-12 h-12 rounded-full bg-gradient-to-r from-violet-electric to-magenta flex items-center justify-center hover:scale-110 transition-transform group"
+        class="w-12 h-12 shrink-0 rounded-full bg-gradient-to-r from-violet-electric to-magenta flex items-center justify-center hover:scale-110 transition-transform group"
+        :aria-label="isPlaying ? 'Mettre en pause' : 'Lancer la musique'"
       >
-        <svg v-if="!isPlaying" class="w-6 h-6 ml-0.5 group-hover:scale-110 transition-transform" fill="currentColor" viewBox="0 0 20 20">
+        <svg v-if="!isPlaying" class="w-6 h-6 ml-0.5 group-hover:scale-110 transition-transform" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
           <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
         </svg>
-        <svg v-else class="w-6 h-6 group-hover:scale-110 transition-transform" fill="currentColor" viewBox="0 0 20 20">
+        <svg v-else class="w-6 h-6 group-hover:scale-110 transition-transform" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
           <path d="M5 4a2 2 0 012-2h1a2 2 0 012 2v12a2 2 0 01-2 2H7a2 2 0 01-2-2V4zm7 0a2 2 0 012-2h1a2 2 0 012 2v12a2 2 0 01-2 2h-1a2 2 0 01-2-2V4z" />
         </svg>
       </button>
 
       <!-- Progress Bar -->
-      <div class="flex-1">
-        <div class="flex items-center justify-between text-xs text-gray-400 mb-1">
-          <span>🎵 {{ musicName }}</span>
-          <span>{{ formatTime(currentTime) }} / {{ formatTime(duration) }}</span>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center justify-between text-xs text-gray-400 mb-1 gap-2">
+          <span class="truncate">🎵 {{ musicName }}</span>
+          <span class="shrink-0">{{ formatTime(currentTime) }} / {{ formatTime(duration) }}</span>
         </div>
-        <div 
+        <div
           class="relative h-2 bg-white/10 rounded-full overflow-hidden cursor-pointer"
+          role="slider"
+          tabindex="0"
+          aria-label="Progression de la lecture"
+          :aria-valuemin="0"
+          :aria-valuemax="Math.round(duration) || 0"
+          :aria-valuenow="Math.round(currentTime) || 0"
           @click="seek"
+          @keydown="onProgressKeydown"
           ref="progressBar"
         >
-          <div 
+          <div
             class="absolute inset-y-0 left-0 bg-gradient-to-r from-violet-electric to-magenta rounded-full transition-all"
             :style="{ width: progressPercent + '%' }"
           ></div>
@@ -33,15 +42,20 @@
       </div>
 
       <!-- Volume Control -->
-      <div class="flex items-center space-x-2">
-        <button @click="toggleMute" class="text-gray-400 hover:text-white transition-colors">
-          <svg v-if="!isMuted && volume > 0.5" class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+      <div class="flex items-center space-x-2 shrink-0">
+        <button
+          type="button"
+          @click="toggleMute"
+          class="text-gray-400 hover:text-white transition-colors rounded"
+          :aria-label="isMuted ? 'Réactiver le son' : 'Couper le son'"
+        >
+          <svg v-if="!isMuted && volume > 0.5" class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
             <path d="M10 3.75a.75.75 0 00-1.264-.546L4.703 7H3.167a.75.75 0 00-.75.75v4.5c0 .415.336.75.75.75h1.536l4.033 3.796A.75.75 0 0010 16.25V3.75zM12.196 7.47a.75.75 0 011.06.026 6 6 0 010 8.49.75.75 0 11-1.086-1.034 4.5 4.5 0 000-6.448.75.75 0 01.026-1.06z" />
           </svg>
-          <svg v-else-if="!isMuted && volume > 0" class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+          <svg v-else-if="!isMuted && volume > 0" class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
             <path d="M10 3.75a.75.75 0 00-1.264-.546L4.703 7H3.167a.75.75 0 00-.75.75v4.5c0 .415.336.75.75.75h1.536l4.033 3.796A.75.75 0 0010 16.25V3.75z" />
           </svg>
-          <svg v-else class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+          <svg v-else class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
             <path d="M10 3.75a.75.75 0 00-1.264-.546L4.703 7H3.167a.75.75 0 00-.75.75v4.5c0 .415.336.75.75.75h1.536l4.033 3.796A.75.75 0 0010 16.25V3.75zM12.22 8.22a.75.75 0 10-1.06 1.06L12.94 11l-1.78 1.72a.75.75 0 101.06 1.06L14 12.06l1.78 1.72a.75.75 0 101.06-1.06L15.06 11l1.72-1.78a.75.75 0 00-1.06-1.06L14 9.94l-1.78-1.72z" />
           </svg>
         </button>
@@ -51,7 +65,8 @@
           max="100"
           v-model="volumePercent"
           @input="updateVolume"
-          class="w-20 h-1 bg-white/10 rounded-full appearance-none cursor-pointer volume-slider"
+          class="w-16 sm:w-20 h-1 bg-white/10 rounded-full appearance-none cursor-pointer volume-slider"
+          aria-label="Volume"
         />
       </div>
     </div>
@@ -158,7 +173,9 @@ function togglePlay() {
     if (isPlaying.value) {
       audioElement.value.pause()
     } else {
-      audioElement.value.play()
+      // Les navigateurs rejettent play() sans interaction utilisateur :
+      // on avale l'erreur au lieu de laisser une promesse non gérée.
+      audioElement.value.play().catch(() => {})
     }
   }
 }
@@ -195,12 +212,14 @@ function updateProgress() {
 
 function onLoaded() {
   if (!audioElement.value) return
-  
+
   duration.value = audioElement.value.duration
   audioElement.value.volume = volume.value
-  
+
   if (props.autoplay) {
-    audioElement.value.play()
+    // L'autoplay est souvent bloqué : l'utilisateur pourra lancer
+    // manuellement, inutile de remonter une erreur.
+    audioElement.value.play().catch(() => {})
   }
 }
 
@@ -211,15 +230,41 @@ function onEnded() {
 
 function seek(event) {
   if (!progressBar.value) return
-  
+
   const rect = progressBar.value.getBoundingClientRect()
   const x = event.clientX - rect.left
-  const percent = x / rect.width
-  
+  const percent = Math.min(1, Math.max(0, x / rect.width))
+
+  seekToSeconds(percent * duration.value)
+}
+
+function seekToSeconds(seconds) {
+  const target = Math.min(duration.value || 0, Math.max(0, seconds))
+
   if (youtubeId.value && ytPlayer) {
-    ytPlayer.seekTo(percent * duration.value, true)
+    ytPlayer.seekTo(target, true)
   } else if (audioElement.value) {
-    audioElement.value.currentTime = percent * duration.value
+    audioElement.value.currentTime = target
+  }
+}
+
+/** Navigation clavier sur la barre de progression (flèches, Début/Fin). */
+function onProgressKeydown(event) {
+  const step = 5
+  const actions = {
+    ArrowRight: () => seekToSeconds(currentTime.value + step),
+    ArrowUp: () => seekToSeconds(currentTime.value + step),
+    ArrowLeft: () => seekToSeconds(currentTime.value - step),
+    ArrowDown: () => seekToSeconds(currentTime.value - step),
+    Home: () => seekToSeconds(0),
+    End: () => seekToSeconds(duration.value),
+    ' ': () => togglePlay()
+  }
+
+  const action = actions[event.key]
+  if (action) {
+    event.preventDefault()
+    action()
   }
 }
 

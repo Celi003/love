@@ -1,6 +1,10 @@
 // Constantes de l'application
 
-// Prix de l'envoi
+// Adresse de contact affichée (et réellement utilisée dans les mailto:)
+export const CONTACT_EMAIL = 'infinitysoft074@gmail.com'
+
+// Prix de l'envoi — source de vérité unique.
+// (formatters.js dérive ses libellés d'ici, ne pas dupliquer les montants.)
 export const PRICE = {
   XOF: 200,
   EUR: 0.30,
@@ -181,3 +185,52 @@ export const RESPONSE_OPTIONS = [
 
 // URL de l'API MoneyFusion (à configurer)
 export const MONEYFUSION_API_URL = import.meta.env.VITE_MONEYFUSION_API_URL || ''
+
+/**
+ * Amorces de message par type de template.
+ * Le champ vide (20 caractères minimum) est la principale friction du
+ * parcours : proposer un point de départ évite la page blanche.
+ * `{name}` est remplacé par le prénom du destinataire.
+ */
+export const MESSAGE_STARTERS = {
+  love: [
+    "{name}, ça fait un moment que je voulais te dire quelque chose...",
+    "Je ne sais pas trop comment le dire, alors je le dis simplement : je crois que je suis en train de tomber amoureux(se) de toi.",
+    "Il y a des gens qu'on croise, et il y a toi. Depuis qu'on se connaît, {name}, tout est un peu plus lumineux.",
+    "Je repense souvent à la première fois qu'on s'est parlé. Depuis, je n'arrive plus à te sortir de ma tête."
+  ],
+  friendship: [
+    "{name}, je te le dis rarement, mais tu comptes énormément pour moi.",
+    "Merci d'être là. Vraiment. Pas juste quand c'est facile — tout le temps.",
+    "On ne choisit pas sa famille, mais on choisit ses amis. Et je te choisirais encore mille fois."
+  ],
+  apology: [
+    "{name}, j'ai merdé. Je ne cherche pas d'excuse, je veux juste que tu saches que je m'en rends compte.",
+    "Je suis désolé(e). Sincèrement. Tu ne méritais pas ça.",
+    "Je préfère m'excuser maladroitement que laisser le silence s'installer entre nous."
+  ],
+  pro: [
+    "Travailler avec toi, {name}, c'est apprendre quelque chose à chaque fois.",
+    "Je voulais te le dire sans attendre un entretien annuel : tu fais un travail remarquable.",
+    "Tu as cette capacité rare à rendre les choses simples pour tout le monde autour de toi."
+  ],
+  fun: [
+    "{name}, j'ai un défi pour toi. Tu es prêt(e) ?",
+    "Règle du jeu : tu réponds honnêtement, sans réfléchir. Prêt(e) ?"
+  ],
+  birthday: [
+    "Joyeux anniversaire {name} ! Une année de plus, et toujours la même personne géniale.",
+    "{name}, je te souhaite une année à la hauteur de ce que tu apportes aux autres.",
+    "Bon anniversaire ! Profite bien de ta journée, tu la mérites."
+  ]
+}
+
+/**
+ * Type de contenu d'un template (détermine les amorces proposées).
+ * Les templates sans `type` explicite sont des déclarations d'amour.
+ */
+export function getTemplateType(templateId) {
+  const template = TEMPLATES.find((t) => t.id === templateId)
+  return template?.type || 'love'
+}
+

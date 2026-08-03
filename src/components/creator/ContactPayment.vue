@@ -239,6 +239,9 @@ const emit = defineEmits(['next', 'previous'])
 const store = useDeclarationStore()
 const declaration = computed(() => store.currentDeclaration)
 
+// URL que MoneyFusion appellera pour confirmer le paiement côté serveur.
+const WEBHOOK_URL = import.meta.env.VITE_PAYMENT_WEBHOOK_URL || ''
+
 const contactType = computed({
   get: () => store.currentDeclaration.contactType,
   set: (value) => store.currentDeclaration.contactType = value
@@ -333,23 +336,25 @@ async function handlePayment() {
   paymentProcessing.value = true
 
   try {
-    // MODE TEST : Passer directement sans paiement (à commenter en production)
-    const TEST_MODE = !import.meta.env.VITE_MONEYFUSION_API_URL || import.meta.env.VITE_MONEYFUSION_API_URL === ''
-    
-    if (TEST_MODE) {
-      console.log('🧪 MODE TEST : Paiement simulé')
-      // Sauvegarder la déclaration dans sessionStorage
+    // La déclaration est créée AVANT le paiement (statut `pending`) : le
+    // webhook MoneyFusion a besoin de son id pour confirmer le paiement.
+    // Le lien /d/:id n'est servi qu'une fois le paiement confirmé.
+    if (!declaration.value.id) {
+      await store.saveDeclaration()
+    }
+
+    const declarationId = declaration.value.id
+
+    // Sans URL MoneyFusion configurée, on reste en local (dev) : le backend
+    // marque alors la déclaration payée lui-même (ALLOW_UNVERIFIED_PAYMENTS).
+    const apiUrl = import.meta.env.VITE_MONEYFUSION_API_URL
+    if (!apiUrl) {
       sessionStorage.setItem('pendingDeclaration', JSON.stringify(declaration.value))
-      sessionStorage.setItem('paymentToken', 'test_mode_payment')
-      
-      // Simuler une attente
-      await new Promise(resolve => setTimeout(resolve, 1000))
-      
-      // Rediriger vers la page de confirmation
+      sessionStorage.setItem('paymentToken', 'dev_no_payment_gateway')
       window.location.href = `${window.location.origin}/create`
       return
     }
-    
+
     // MODE PRODUCTION : Paiement réel MoneyFusion
     const paymentData = {
       totalPrice: PRICE.XOF,
@@ -359,33 +364,31 @@ async function handlePayment() {
       numeroSend: senderPhone.value,
       nomclient: declaration.value.senderName || 'Anonyme',
       personal_Info: [{
-        recipientName: declaration.value.recipientName,
-        senderEmail: declaration.value.senderEmail
+        // Repris tel quel par le webhook pour identifier la déclaration.
+        declaration_id: declarationId,
+        recipientName: declaration.value.recipientName
       }],
       return_url: `${window.location.origin}/create`,
-      webhook_url: ''
+      webhook_url: WEBHOOK_URL
     }
 
-    console.log('💳 Initialisation paiement MoneyFusion:', paymentData)
     const result = await initiatePayment(paymentData)
-    
-    console.log('📥 Réponse MoneyFusion:', result)
-    
+
     if (result.statut && result.url) {
-      // Sauvegarder la déclaration dans sessionStorage avant la redirection
+      // Conserver la déclaration pour l'écran de confirmation au retour.
       sessionStorage.setItem('pendingDeclaration', JSON.stringify(declaration.value))
-      sessionStorage.setItem('paymentToken', result.token || 'completed')
-      
-      // Rediriger vers MoneyFusion pour le paiement
+      sessionStorage.setItem('paymentToken', result.token || 'pending')
+
       window.location.href = result.url
     } else {
       throw new Error(`Erreur MoneyFusion: ${JSON.stringify(result)}`)
     }
   } catch (error) {
     console.error('Payment error:', error)
-    
-    const errorMessage = error.message || 'Erreur lors du paiement'
-    
+
+    const errorMessage =
+      error.response?.data?.message || error.message || 'Erreur lors du paiement'
+
     toast.value = {
       show: true,
       message: `${errorMessage}. Vérifie ta connexion Internet ou contacte le support.`,

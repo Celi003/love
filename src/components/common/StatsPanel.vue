@@ -2,21 +2,16 @@
   <div class="card p-6">
     <div class="flex items-center justify-between mb-6">
       <h3 class="text-2xl font-bold">📊 Statistiques détaillées</h3>
-      <select 
-        v-model="selectedPeriod" 
-        @change="loadStats"
-        class="input-field px-4 py-2"
-      >
-        <option value="day">Aujourd'hui</option>
-        <option value="week">Cette semaine</option>
-        <option value="month">Ce mois</option>
-        <option value="year">Cette année</option>
-      </select>
     </div>
 
     <div v-if="loading" class="text-center py-8">
-      <div class="animate-spin text-4xl mb-4">⏳</div>
+      <div class="animate-spin text-4xl mb-4" aria-hidden="true">⏳</div>
       <p class="text-gray-400">Chargement des statistiques...</p>
+    </div>
+
+    <div v-else-if="stats.isEmpty" class="text-center py-8">
+      <div class="text-4xl mb-4" aria-hidden="true">🌱</div>
+      <p class="text-gray-400">Pas encore de données. Les stats arrivent avec les premières déclarations.</p>
     </div>
 
     <div v-else class="space-y-6">
@@ -38,8 +33,11 @@
         </div>
 
         <div class="bg-pink-500/10 rounded-xl p-4 text-center">
-          <div class="text-3xl font-bold text-pink-400">{{ stats.successRate }}%</div>
-          <div class="text-sm text-gray-400 mt-1">Taux de succès</div>
+          <div class="text-3xl font-bold text-pink-400">
+            <span v-if="stats.hasMeaningfulSuccessRate">{{ stats.successRate }}%</span>
+            <span v-else class="text-xl text-gray-400">—</span>
+          </div>
+          <div class="text-sm text-gray-400 mt-1">Réponses positives</div>
         </div>
       </div>
 
@@ -68,39 +66,33 @@
       </div>
 
       <!-- Répartition des réponses -->
-      <div v-if="stats.responseStats">
+      <div>
         <h4 class="text-xl font-bold mb-4">💬 Types de réponses</h4>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div class="bg-pink-500/10 rounded-xl p-4 text-center">
-            <div class="text-3xl mb-2">❤️</div>
-            <div class="text-2xl font-bold">{{ stats.responseStats.positive }}</div>
+            <div class="text-3xl mb-2" aria-hidden="true">❤️</div>
+            <div class="text-2xl font-bold">{{ responseCounts.positive }}</div>
             <div class="text-xs text-gray-400">Positives</div>
           </div>
 
           <div class="bg-purple-500/10 rounded-xl p-4 text-center">
-            <div class="text-3xl mb-2">💭</div>
-            <div class="text-2xl font-bold">{{ stats.responseStats.thinking }}</div>
+            <div class="text-3xl mb-2" aria-hidden="true">💭</div>
+            <div class="text-2xl font-bold">{{ responseCounts.thinking }}</div>
             <div class="text-xs text-gray-400">Réflexion</div>
           </div>
 
           <div class="bg-blue-500/10 rounded-xl p-4 text-center">
-            <div class="text-3xl mb-2">😊</div>
-            <div class="text-2xl font-bold">{{ stats.responseStats.friends }}</div>
+            <div class="text-3xl mb-2" aria-hidden="true">😊</div>
+            <div class="text-2xl font-bold">{{ responseCounts.friends }}</div>
             <div class="text-xs text-gray-400">Amitié</div>
           </div>
 
           <div class="bg-orange-500/10 rounded-xl p-4 text-center">
-            <div class="text-3xl mb-2">💌</div>
-            <div class="text-2xl font-bold">{{ stats.responseStats.custom }}</div>
+            <div class="text-3xl mb-2" aria-hidden="true">💌</div>
+            <div class="text-2xl font-bold">{{ responseCounts.custom }}</div>
             <div class="text-xs text-gray-400">Personnalisées</div>
           </div>
         </div>
-      </div>
-
-      <!-- Temps de réponse -->
-      <div v-if="stats.averageResponseTime > 0" class="bg-white/5 rounded-xl p-4 text-center">
-        <div class="text-gray-400 text-sm mb-1">⚡ Temps de réponse moyen</div>
-        <div class="text-2xl font-bold text-cyan-bright">{{ stats.averageResponseTime }}h</div>
       </div>
     </div>
   </div>
@@ -110,22 +102,15 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import { fetchStats, fetchTopTemplates } from '@/services/api'
 import { TEMPLATES } from '@/utils/constants'
-import { applyStatsBoost } from '@/utils/statsBooster'
+import { normalizeStats } from '@/utils/stats'
 
-const selectedPeriod = ref('week')
 const loading = ref(true)
-const stats = ref({
-  totalDeclarations: 0,
-  openRate: 0,
-  responseRate: 0,
-  successRate: 0,
-  averageResponseTime: 0,
-  responseStats: {
-    positive: 0,
-    thinking: 0,
-    friends: 0,
-    custom: 0
-  }
+const stats = ref(normalizeStats({}))
+const responseCounts = ref({
+  positive: 0,
+  thinking: 0,
+  friends: 0,
+  custom: 0
 })
 
 const topTemplates = ref([])
@@ -133,31 +118,35 @@ let statsInterval = null
 
 onMounted(() => {
   loadStats()
-  
-  // Actualiser les stats toutes les minutes
-  statsInterval = setInterval(() => {
-    loadStats()
-  }, 60000) // 60000ms = 1 minute
+
+  // Actualiser toutes les 5 minutes
+  statsInterval = setInterval(loadStats, 5 * 60 * 1000)
 })
 
 onUnmounted(() => {
-  // Nettoyer l'intervalle
   if (statsInterval) {
     clearInterval(statsInterval)
   }
 })
 
 async function loadStats() {
-  loading.value = true
   try {
     const [statsData, templatesData] = await Promise.all([
       fetchStats(),
       fetchTopTemplates()
     ])
-    
-    const boostedStats = applyStatsBoost(statsData)
-    stats.value = boostedStats
+
+    stats.value = normalizeStats(statsData)
     topTemplates.value = templatesData
+
+    // Le backend renvoie une liste [{responseType, count}] : on l'aplatit.
+    const counts = { positive: 0, thinking: 0, friends: 0, custom: 0 }
+    for (const item of statsData.responseStats || []) {
+      if (item.responseType in counts) {
+        counts[item.responseType] = item.count || 0
+      }
+    }
+    responseCounts.value = counts
   } catch (error) {
     console.error('Error loading stats:', error)
   } finally {

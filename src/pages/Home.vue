@@ -2,12 +2,12 @@
   <div class="min-h-screen">
     <Header />
     
-    <main class="pt-24 pb-12">
+    <main id="main-content" class="pt-24 pb-12">
       <!-- Hero Section -->
       <section class="container mx-auto px-4 mb-20">
         <div class="text-center relative">
           <!-- Animation Background -->
-          <div class="absolute inset-0 -z-10 overflow-hidden">
+          <div class="absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
             <div class="floating-hearts">
               <span class="heart" v-for="i in 20" :key="i" :style="getHeartStyle(i)">💘</span>
             </div>
@@ -36,18 +36,42 @@
 
           <!-- Live Stats -->
           <div class="glassmorphism rounded-2xl p-6 max-w-md mx-auto border border-violet-electric/30">
-            <div class="flex items-center justify-center space-x-2 mb-2">
-              <span class="text-2xl">🔥</span>
-              <span class="text-3xl font-bold font-space text-gradient">{{ stats.todayCount }}</span>
-            </div>
-            <p class="text-sm text-gray-300">déclarations envoyées aujourd'hui</p>
-            
-            <div class="mt-4 pt-4 border-t border-white/10">
-              <p class="text-lg">
-                <span class="text-green-400 font-bold">{{ stats.successRate }}%</span> 
-                <span class="text-gray-300">disent oui ! 💚</span>
+            <!-- Volume suffisant : on montre les vrais chiffres -->
+            <template v-if="stats.hasMeaningfulVolume">
+              <div class="flex items-center justify-center space-x-2 mb-2">
+                <span class="text-2xl" aria-hidden="true">🔥</span>
+                <span class="text-3xl font-bold font-space text-gradient">
+                  {{ formatCount(stats.todayCount) }}
+                </span>
+              </div>
+              <p class="text-sm text-gray-300">déclarations envoyées aujourd'hui</p>
+
+              <div v-if="stats.hasMeaningfulSuccessRate" class="mt-4 pt-4 border-t border-white/10">
+                <p class="text-lg">
+                  <span class="text-green-400 font-bold">{{ stats.successRate }}%</span>
+                  <span class="text-gray-300"> de réponses positives 💚</span>
+                </p>
+              </div>
+              <div v-else-if="stats.openRate > 0" class="mt-4 pt-4 border-t border-white/10">
+                <p class="text-lg">
+                  <span class="text-cyan-bright font-bold">{{ stats.openRate }}%</span>
+                  <span class="text-gray-300"> des déclarations sont ouvertes 👀</span>
+                </p>
+              </div>
+            </template>
+
+            <!-- Peu ou pas de volume : signal honnête plutôt que chiffre gonflé -->
+            <template v-else>
+              <div class="flex items-center justify-center space-x-2 mb-2">
+                <span class="text-2xl" aria-hidden="true">🚀</span>
+                <span class="text-xl font-bold font-space text-gradient">
+                  Les tout débuts
+                </span>
+              </div>
+              <p class="text-sm text-gray-300">
+                Sois parmi les premiers à oser. Ça commence maintenant.
               </p>
-            </div>
+            </template>
           </div>
         </div>
       </section>
@@ -64,7 +88,7 @@
             :key="index"
             class="card text-center group"
           >
-            <div class="text-6xl mb-4 group-hover:scale-110 transition-transform">
+            <div class="text-6xl mb-4 group-hover:scale-110 transition-transform" aria-hidden="true">
               {{ step.icon }}
             </div>
             <div class="text-violet-electric font-bold text-lg mb-2">
@@ -79,52 +103,53 @@
       <!-- Templates Preview -->
       <section class="container mx-auto px-4 mb-20">
         <h2 class="text-4xl font-bold text-center mb-4">
-          6 façons uniques de te déclarer
+          {{ templates.length }} façons uniques de te déclarer
         </h2>
         <p class="text-gray-400 text-center mb-12">
           Choisis le style qui te correspond
         </p>
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <div 
-            v-for="template in templates" 
+          <button
+            v-for="template in templates"
             :key="template.id"
-            class="card group cursor-pointer"
+            type="button"
+            class="card card-interactive group text-left"
             @click="$router.push('/create')"
           >
-            <div class="text-5xl mb-4 group-hover:scale-110 transition-transform">
+            <div class="text-5xl mb-4 group-hover:scale-110 transition-transform" aria-hidden="true">
               {{ template.icon }}
             </div>
             <h3 class="font-bold text-xl mb-2">{{ template.name }}</h3>
             <p class="text-gray-400 text-sm">{{ template.description }}</p>
-          </div>
+          </button>
         </div>
       </section>
 
       <!-- Fun Stats -->
-      <section class="container mx-auto px-4 mb-20">
+      <section v-if="stats.hasMeaningfulVolume" class="container mx-auto px-4 mb-20">
         <div class="glassmorphism rounded-3xl p-8 border border-violet-electric/30">
           <h2 class="text-3xl font-bold text-center mb-8">
-            📊 Quelques stats fun
+            📊 Quelques stats
           </h2>
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div class="text-center">
               <div class="text-4xl font-bold text-gradient mb-2">
-                {{ stats.totalDeclarations }}
+                {{ formatCount(stats.totalDeclarations) }}
               </div>
               <p class="text-gray-400">déclarations envoyées</p>
             </div>
 
             <div class="text-center">
-              <div class="text-4xl font-bold text-gradient mb-2">
-                {{ stats.successRate }}%
+              <div class="text-4xl font-bold mb-2">
+                {{ stats.openRate }}%
               </div>
-              <p class="text-gray-400">taux de succès</p>
+              <p class="text-gray-400">taux d'ouverture</p>
             </div>
 
             <div class="text-center">
-              <div class="text-4xl font-bold text-gradient mb-2">
+              <div class="text-4xl font-bold mb-2">
                 200 F CFA
               </div>
               <p class="text-gray-400">prix unique</p>
@@ -141,10 +166,10 @@
               Prêt(e) à shooter ton shot ? 🎯
             </h2>
             <p class="text-gray-300 mb-8 text-lg">
-              Rejoins les {{ stats.todayCount }} personnes qui ont osé aujourd'hui
+              {{ ctaSubtitle }}
             </p>
-            <Button 
-              variant="primary" 
+            <Button
+              variant="primary"
               size="lg"
               @click="$router.push('/create')"
             >
@@ -160,13 +185,13 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import Header from '@/components/layout/Header.vue'
 import Footer from '@/components/layout/Footer.vue'
 import Button from '@/components/common/Button.vue'
 import { TEMPLATES } from '@/utils/constants'
 import { fetchStats } from '@/services/api'
-import { applyStatsBoost } from '@/utils/statsBooster'
+import { normalizeStats, formatCount } from '@/utils/stats'
 
 const templates = TEMPLATES
 
@@ -174,12 +199,12 @@ const steps = [
   {
     icon: '🎨',
     title: 'Choisis ton style',
-    description: 'Sélectionne parmi 6 templates uniques'
+    description: 'Sélectionne parmi 11 templates uniques'
   },
   {
     icon: '✍️',
     title: 'Personnalise',
-    description: 'Écris ton message, ajoute une photo et de la musique'
+    description: 'Écris ton message et ajoute de la musique'
   },
   {
     icon: '💳',
@@ -193,29 +218,26 @@ const steps = [
   }
 ]
 
-// Stats en temps réel
-const stats = ref({
-  todayCount: 0,
-  successRate: 0,
-  totalDeclarations: 0
-})
-
+// Statistiques réelles (voir utils/stats.js : plus aucun gonflage artificiel)
+const stats = ref(normalizeStats({}))
 const loading = ref(true)
 let statsInterval = null
 
-// Charger les statistiques au montage
+const ctaSubtitle = computed(() => {
+  if (stats.value.hasMeaningfulVolume && stats.value.todayCount > 0) {
+    return `Rejoins les ${formatCount(stats.value.todayCount)} personnes qui ont osé aujourd'hui`
+  }
+  return 'Une minute pour oser. Une réponse qui peut tout changer.'
+})
+
 onMounted(async () => {
   await loadStats()
-  animateCounter()
-  
-  // Actualiser les stats toutes les minutes
-  statsInterval = setInterval(async () => {
-    await loadStats()
-  }, 60000) // 60000ms = 1 minute
+
+  // Actualiser les stats toutes les 5 minutes (1 min était inutilement bavard)
+  statsInterval = setInterval(loadStats, 5 * 60 * 1000)
 })
 
 onUnmounted(() => {
-  // Nettoyer l'intervalle
   if (statsInterval) {
     clearInterval(statsInterval)
   }
@@ -223,46 +245,20 @@ onUnmounted(() => {
 
 async function loadStats() {
   try {
-    const realStats = await fetchStats()
-    const boostedStats = applyStatsBoost(realStats)
-    
-    stats.value = {
-      todayCount: boostedStats.todayCount,
-      successRate: boostedStats.successRate,
-      totalDeclarations: boostedStats.totalDeclarations
-    }
-    loading.value = false
+    stats.value = normalizeStats(await fetchStats())
   } catch (error) {
     console.error('Error loading stats:', error)
+    // On garde l'état « pas de volume » : jamais de chiffre inventé.
+  } finally {
     loading.value = false
   }
-}
-
-function animateCounter() {
-  const target = stats.value.todayCount
-  if (target === 0) return
-  
-  const duration = 2000
-  const start = Math.max(0, target - 50)
-  const increment = (target - start) / (duration / 16)
-  let current = start
-
-  const timer = setInterval(() => {
-    current += increment
-    if (current >= target) {
-      stats.value.todayCount = target
-      clearInterval(timer)
-    } else {
-      stats.value.todayCount = Math.floor(current)
-    }
-  }, 16)
 }
 
 function getHeartStyle(index) {
   const randomX = Math.random() * 100
   const randomDelay = Math.random() * 5
   const randomDuration = 3 + Math.random() * 2
-  
+
   return {
     left: `${randomX}%`,
     animationDelay: `${randomDelay}s`,

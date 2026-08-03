@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Allow: /create
+
+# Les déclarations sont privées : ne pas indexer les liens partagés.
+Disallow: /d/
+
+Sitemap: https://shootlove.vercel.app/sitemap.xml
