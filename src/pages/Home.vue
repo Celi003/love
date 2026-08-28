@@ -209,7 +209,7 @@ const steps = [
   {
     icon: '💳',
     title: 'Paie 200F',
-    description: 'Paiement sécurisé par MoneyFusion'
+    description: 'Paiement sécurisé par LeekPay'
   },
   {
     icon: '📤',

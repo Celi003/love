@@ -183,9 +183,6 @@ export const RESPONSE_OPTIONS = [
   }
 ]
 
-// URL de l'API MoneyFusion (à configurer)
-export const MONEYFUSION_API_URL = import.meta.env.VITE_MONEYFUSION_API_URL || ''
-
 /**
  * Amorces de message par type de template.
  * Le champ vide (20 caractères minimum) est la principale friction du

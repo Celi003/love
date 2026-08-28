@@ -229,7 +229,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useDeclarationStore } from '@/stores/declaration'
 import { COURAGE_QUOTES, PRICE } from '@/utils/constants'
 import { validateEmail, validatePhone } from '@/utils/validation'
-import { initiatePayment } from '@/services/payment'
+import { createCheckout } from '@/services/payment'
 import Input from '@/components/common/Input.vue'
 import Button from '@/components/common/Button.vue'
 import Toast from '@/components/common/Toast.vue'
@@ -238,9 +238,6 @@ const emit = defineEmits(['next', 'previous'])
 
 const store = useDeclarationStore()
 const declaration = computed(() => store.currentDeclaration)
-
-// URL que MoneyFusion appellera pour confirmer le paiement côté serveur.
-const WEBHOOK_URL = import.meta.env.VITE_PAYMENT_WEBHOOK_URL || ''
 
 const contactType = computed({
   get: () => store.currentDeclaration.contactType,
@@ -325,6 +322,37 @@ function validateForm() {
   return isValid
 }
 
+/**
+ * Demande la session de paiement au backend.
+ * Renvoie `null` quand le paiement n'est pas configuré et que le backend
+ * accepte les déclarations non vérifiées (développement) : la redirection
+ * de court-circuit a alors déjà eu lieu.
+ */
+async function requestCheckout(declarationId, ownerToken) {
+  try {
+    return await createCheckout(declarationId, ownerToken)
+  } catch (error) {
+    const info = error.response?.data
+
+    if (info?.code === 'payment_not_configured') {
+      if (info.devMode) {
+        skipPaymentInDev()
+        return null
+      }
+      throw new Error('Le paiement n\'est pas disponible pour le moment')
+    }
+
+    throw error
+  }
+}
+
+/** Court-circuit de développement : aucun prestataire configuré côté serveur. */
+function skipPaymentInDev() {
+  sessionStorage.setItem('pendingDeclaration', JSON.stringify(declaration.value))
+  sessionStorage.setItem('paymentToken', 'dev_no_payment_gateway')
+  window.location.href = `${window.location.origin}/create`
+}
+
 async function handlePayment() {
   if (!validateForm()) {
     return
@@ -336,58 +364,43 @@ async function handlePayment() {
   paymentProcessing.value = true
 
   try {
-    // La déclaration est créée AVANT le paiement (statut `pending`) : le
-    // webhook MoneyFusion a besoin de son id pour confirmer le paiement.
+    // La déclaration est créée AVANT le paiement (statut `pending`) : son id
+    // part dans les métadonnées LeekPay, qui servent à confirmer le paiement.
     // Le lien /d/:id n'est servi qu'une fois le paiement confirmé.
     if (!declaration.value.id) {
       await store.saveDeclaration()
     }
 
     const declarationId = declaration.value.id
+    const ownerToken =
+      declaration.value.ownerToken || store.getOwnerToken(declarationId)
 
-    // Sans URL MoneyFusion configurée, on reste en local (dev) : le backend
-    // marque alors la déclaration payée lui-même (ALLOW_UNVERIFIED_PAYMENTS).
-    const apiUrl = import.meta.env.VITE_MONEYFUSION_API_URL
-    if (!apiUrl) {
-      sessionStorage.setItem('pendingDeclaration', JSON.stringify(declaration.value))
-      sessionStorage.setItem('paymentToken', 'dev_no_payment_gateway')
-      window.location.href = `${window.location.origin}/create`
+    const checkout = await requestCheckout(declarationId, ownerToken)
+    if (!checkout) return // Court-circuit dev : redirection déjà faite.
+
+    if (checkout.alreadyPaid) {
+      // Paiement déjà confirmé côté serveur : rien à repayer.
+      store.clearDraft()
+      emit('next')
       return
     }
 
-    // MODE PRODUCTION : Paiement réel MoneyFusion
-    const paymentData = {
-      totalPrice: PRICE.XOF,
-      article: [{
-        declaration: PRICE.XOF
-      }],
-      numeroSend: senderPhone.value,
-      nomclient: declaration.value.senderName || 'Anonyme',
-      personal_Info: [{
-        // Repris tel quel par le webhook pour identifier la déclaration.
-        declaration_id: declarationId,
-        recipientName: declaration.value.recipientName
-      }],
-      return_url: `${window.location.origin}/create`,
-      webhook_url: WEBHOOK_URL
+    if (!checkout.paymentUrl) {
+      throw new Error('LeekPay n\'a pas renvoyé d\'URL de paiement')
     }
 
-    const result = await initiatePayment(paymentData)
+    // Conserver la déclaration pour l'écran de confirmation au retour.
+    sessionStorage.setItem('pendingDeclaration', JSON.stringify(declaration.value))
+    sessionStorage.setItem('paymentToken', checkout.checkoutId || 'pending')
 
-    if (result.statut && result.url) {
-      // Conserver la déclaration pour l'écran de confirmation au retour.
-      sessionStorage.setItem('pendingDeclaration', JSON.stringify(declaration.value))
-      sessionStorage.setItem('paymentToken', result.token || 'pending')
-
-      window.location.href = result.url
-    } else {
-      throw new Error(`Erreur MoneyFusion: ${JSON.stringify(result)}`)
-    }
+    // Redirection pleine page : la page LeekPay interdit l'affichage en iframe.
+    window.location.href = checkout.paymentUrl
   } catch (error) {
     console.error('Payment error:', error)
 
+    const data = error.response?.data
     const errorMessage =
-      error.response?.data?.message || error.message || 'Erreur lors du paiement'
+      data?.error || data?.message || error.message || 'Erreur lors du paiement'
 
     toast.value = {
       show: true,

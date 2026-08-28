@@ -55,12 +55,12 @@ Dans `love/.env` :
 
 ```env
 VITE_API_URL=http://127.0.0.1:8000/api
-VITE_MONEYFUSION_API_URL=
 VITE_APP_URL=http://localhost:5173
 ```
 
-Laisser `VITE_MONEYFUSION_API_URL` **vide** court-circuite le paiement : on peut
-parcourir tout le tunnel sans payer.
+Aucune clé de paiement côté frontend : sans `LEEKPAY_SECRET_KEY` dans
+`shoot/.env`, le backend court-circuite le paiement (`ALLOW_UNVERIFIED_PAYMENTS=True`)
+et on peut parcourir tout le tunnel sans payer.
 
 ```powershell
 npm run dev
@@ -105,8 +105,9 @@ Ces points ne sont pas optionnels :
 - [ ] `DEBUG=False` **et** `DJANGO_SECRET_KEY` renseignée
       (le serveur refuse de démarrer sans)
 - [ ] `ALLOW_UNVERIFIED_PAYMENTS=False` — sinon le paiement est contournable
-- [ ] `MONEYFUSION_WEBHOOK_TOKEN` défini côté backend **et** côté MoneyFusion
-- [ ] `VITE_PAYMENT_WEBHOOK_URL` pointe vers le webhook public du backend
+- [ ] `LEEKPAY_SECRET_KEY` et `LEEKPAY_PUBLIC_KEY` renseignées (tableau de bord LeekPay)
+- [ ] `LEEKPAY_WEBHOOK_TOKEN` défini, et l'URL du webhook déclarée chez LeekPay
+      avec ce `?token=…` (ou laissée dérivée par le backend)
 - [ ] `ALLOWED_HOSTS` et `CORS_ALLOWED_ORIGINS` limités à tes domaines
 - [ ] Identifiants PostgreSQL fournis par variables d'environnement
 - [ ] `python manage.py check --deploy` ne remonte plus rien de bloquant

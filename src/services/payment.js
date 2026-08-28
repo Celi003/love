@@ -1,42 +1,40 @@
-import axios from 'axios'
-import { MONEYFUSION_API_URL } from '@/utils/constants'
+import api from '@/services/api'
 
 /**
- * Initialise un paiement avec MoneyFusion
- * @param {Object} paymentData - Données du paiement
- * @returns {Promise<Object>} - Réponse de l'API avec l'URL de paiement
+ * Ouvre une session de paiement LeekPay et renvoie son URL.
+ *
+ * La clé secrète LeekPay ne quitte jamais le backend : c'est lui qui appelle
+ * l'API LeekPay et nous renvoie une `paymentUrl` à afficher.
+ *
+ * @param {string} declarationId
+ * @param {string} ownerToken - Jeton reçu à la création de la déclaration
+ * @returns {Promise<Object>} - { paymentUrl, checkoutId, expiresAt, ... }
  */
-export async function initiatePayment(paymentData) {
-  try {
-    const response = await axios.post(MONEYFUSION_API_URL, paymentData, {
-      headers: {
-        'Content-Type': 'application/json'
-      }
-    })
-    
-    return response.data
-  } catch (error) {
-    console.error('MoneyFusion payment error:', error)
-    throw error
-  }
+export async function createCheckout(declarationId, ownerToken) {
+  const response = await api.post('/payments/leekpay/checkout/', {
+    declaration_id: declarationId,
+    owner_token: ownerToken
+  })
+
+  return response.data
 }
 
 /**
- * Vérifie le statut d'un paiement
- * @param {string} token - Token de paiement
- * @returns {Promise<Object>} - Statut du paiement
+ * Demande au backend de relire le statut du paiement auprès de LeekPay.
+ * Filet de sécurité au retour de paiement : si le webhook n'est jamais arrivé,
+ * la déclaration n'est pas coincée en `pending`.
+ *
+ * @param {string} declarationId
+ * @param {string} ownerToken
+ * @returns {Promise<Object>} - { paymentStatus, providerStatus? }
  */
-export async function checkPaymentStatus(token) {
-  try {
-    const response = await axios.get(
-      `https://www.pay.moneyfusion.net/paiementNotif/${token}`
-    )
-    
-    return response.data
-  } catch (error) {
-    console.error('Payment status check error:', error)
-    throw error
-  }
+export async function verifyPayment(declarationId, ownerToken) {
+  const response = await api.post('/payments/leekpay/verify/', {
+    declaration_id: declarationId,
+    owner_token: ownerToken
+  })
+
+  return response.data
 }
 
 /**
@@ -46,12 +44,12 @@ export async function checkPaymentStatus(token) {
 export function handlePaymentReturn() {
   const pendingDeclarationStr = sessionStorage.getItem('pendingDeclaration')
   const paymentToken = sessionStorage.getItem('paymentToken')
-  
+
   if (pendingDeclarationStr && paymentToken) {
     // Nettoyer le sessionStorage
     sessionStorage.removeItem('pendingDeclaration')
     sessionStorage.removeItem('paymentToken')
-    
+
     try {
       const declaration = JSON.parse(pendingDeclarationStr)
       return {
@@ -64,6 +62,6 @@ export function handlePaymentReturn() {
       return null
     }
   }
-  
+
   return null
 }

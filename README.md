@@ -10,7 +10,7 @@ de manière originale et interactive.
 - **Personnalisation** : message (avec amorces suggérées), musique (bibliothèque ou lien YouTube), emojis
 - **Anonymat réel** : l'identité est filtrée **côté serveur**, pas seulement masquée dans l'UI
 - **Mécaniques virales** : mode Teaser, Secret Match, défi 24h, réactions rapides, thread de réponses
-- **Paiement** : MoneyFusion (200 F CFA), confirmé par webhook côté serveur
+- **Paiement** : LeekPay (200 F CFA), créé et confirmé côté serveur
 - **Multi-canal** : WhatsApp, email ou lien à partager
 - **Réponse gratuite** : le destinataire répond sans payer
 - **Suivi expéditeur** : ouverture, nombre de vues, réponse
@@ -19,7 +19,8 @@ de manière originale et interactive.
 
 - Node.js 18+ et npm
 - Le backend Django (dossier `../shoot`) démarré
-- Un compte MoneyFusion pour encaisser les paiements
+- Un compte LeekPay ([leekpay.me](https://www.leekpay.me)) pour encaisser les paiements
+  (les clés se configurent côté backend)
 
 ## 🛠️ Installation
 
@@ -39,9 +40,10 @@ n'y placer aucun secret.
 | Variable | Rôle |
 |---|---|
 | `VITE_API_URL` | URL de l'API Django |
-| `VITE_MONEYFUSION_API_URL` | URL de paiement. **Vide en dev** → paiement court-circuité |
-| `VITE_PAYMENT_WEBHOOK_URL` | URL publique du webhook de confirmation |
 | `VITE_APP_URL` | URL publique de l'app |
+
+Aucune variable de paiement ici : les clés LeekPay vivent côté backend
+(`shoot/.env`), le frontend ne reçoit qu'une URL de paiement à ouvrir.
 
 ## 🧪 Tests
 
@@ -68,7 +70,7 @@ src/
 │   └── templates/   # Les 11 templates de déclaration
 ├── pages/           # Home, CreateDeclaration, ViewDeclaration
 ├── router/          # Vue Router
-├── services/        # api.js (Django), payment.js (MoneyFusion)
+├── services/        # api.js (Django), payment.js (LeekPay via le backend)
 ├── stores/          # Pinia (déclaration en cours + brouillon persistant)
 └── utils/           # constants, validation, formatters, stats
 ```
@@ -76,16 +78,21 @@ src/
 ## 💳 Flux de paiement
 
 L'ordre est important : la déclaration doit exister **avant** le paiement pour que
-le webhook puisse la confirmer.
+LeekPay puisse la confirmer.
 
 1. La déclaration est créée en base avec `payment_status = 'pending'`
-2. L'utilisateur est redirigé vers MoneyFusion, avec `declaration_id` dans `personal_Info`
-3. MoneyFusion appelle `POST /api/payments/moneyfusion/webhook/` (jeton partagé vérifié)
-4. Le backend passe la déclaration à `paid` et envoie la notification au destinataire
-5. `GET /api/declarations/:id/` renvoie **402** tant que le paiement n'est pas confirmé
+2. Le frontend appelle `POST /api/payments/leekpay/checkout/` (avec son `owner_token`)
+   et reçoit une `paymentUrl` — la clé secrète LeekPay ne quitte jamais le backend
+3. Redirection pleine page vers `paymentUrl` (LeekPay refuse d'être affiché en iframe)
+4. LeekPay appelle `POST /api/payments/leekpay/webhook/` ; le backend relit le
+   statut auprès de l'API LeekPay, passe la déclaration à `paid` et notifie le
+   destinataire
+5. Au retour sur `/create`, le frontend appelle `POST /api/payments/leekpay/verify/`
+   comme filet de sécurité si le webhook n'est pas arrivé
+6. `GET /api/declarations/:id/` renvoie **402** tant que le paiement n'est pas confirmé
 
-En développement, laisser `VITE_MONEYFUSION_API_URL` vide et mettre
-`ALLOW_UNVERIFIED_PAYMENTS=True` côté backend.
+En développement, laisser `LEEKPAY_SECRET_KEY` vide et mettre
+`ALLOW_UNVERIFIED_PAYMENTS=True` côté backend : le tunnel est court-circuité.
 
 ## 🔒 Anonymat & confidentialité
 

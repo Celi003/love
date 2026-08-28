@@ -92,9 +92,9 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useDeclarationStore } from '@/stores/declaration'
-import { handlePaymentReturn } from '@/services/payment'
+import { handlePaymentReturn, verifyPayment } from '@/services/payment'
 import Header from '@/components/layout/Header.vue'
 import TemplateSelector from '@/components/creator/TemplateSelector.vue'
 import PersonalizationForm from '@/components/creator/PersonalizationForm.vue'
@@ -106,6 +106,7 @@ import Button from '@/components/common/Button.vue'
 
 const store = useDeclarationStore()
 const router = useRouter()
+const route = useRoute()
 
 const processingPayment = ref(false)
 const showPaymentError = ref(false)
@@ -137,18 +138,62 @@ const currentStepComponent = computed(() => {
   return components[currentStep.value]
 })
 
-// Gérer le retour après paiement MoneyFusion
+/**
+ * Demande au serveur de relire le paiement auprès de LeekPay.
+ * Le Mobile Money peut rester en `processing` quelques secondes après le
+ * retour : on réessaie brièvement plutôt que d'afficher un état incomplet.
+ * Best-effort — le webhook (ou une visite ultérieure) finira le travail.
+ */
+async function refreshPaymentStatus(attempts = 3) {
+  const id = store.currentDeclaration.id
+  const ownerToken = store.currentDeclaration.ownerToken || store.getOwnerToken(id)
+
+  if (!id || !ownerToken) return
+
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    if (attempt > 0) {
+      await new Promise((resolve) => setTimeout(resolve, 2000))
+    }
+
+    try {
+      const result = await verifyPayment(id, ownerToken)
+
+      if (result?.paymentStatus) {
+        store.currentDeclaration.paymentStatus = result.paymentStatus
+      }
+
+      if (result?.paymentStatus !== 'pending' || result?.code === 'payment_not_verifiable') {
+        return
+      }
+    } catch (error) {
+      console.warn('Vérification du paiement impossible pour le moment:', error)
+      return
+    }
+  }
+}
+
+// Gérer le retour après paiement LeekPay
+// (LeekPay renvoie sur /create?payment=success|cancelled&declaration=<id>)
 onMounted(async () => {
   const paymentReturn = handlePaymentReturn()
+
+  if (route.query.payment === 'cancelled') {
+    if (paymentReturn?.declaration) {
+      store.currentDeclaration = paymentReturn.declaration
+    }
+    store.setStep(4)
+    router.replace({ path: '/create' })
+    return
+  }
 
   if (paymentReturn && paymentReturn.declaration) {
     processingPayment.value = true
     pendingPaymentData.value = paymentReturn
 
     try {
-      // La déclaration a été créée AVANT la redirection vers MoneyFusion.
-      // Ici on la restaure simplement ; c'est le webhook qui confirme
-      // le paiement côté serveur.
+      // La déclaration a été créée AVANT la redirection vers LeekPay. Ici on la
+      // restaure, puis on demande au serveur de confirmer le paiement : le
+      // webhook a peut-être déjà fait le travail, peut-être pas encore.
       store.currentDeclaration = paymentReturn.declaration
 
       if (!store.currentDeclaration.id) {
@@ -156,15 +201,24 @@ onMounted(async () => {
         await store.saveDeclaration()
       }
 
+      await refreshPaymentStatus()
+
       store.clearDraft()
       store.setStep(5)
       processingPayment.value = false
+
+      if (route.query.payment) {
+        router.replace({ path: '/create' })
+      }
     } catch (error) {
       console.error('Erreur lors de la finalisation après paiement:', error)
 
       processingPayment.value = false
       paymentErrorMessage.value =
-        error.response?.data?.message || error.message || 'Erreur de connexion au serveur'
+        error.response?.data?.error ||
+        error.response?.data?.message ||
+        error.message ||
+        'Erreur de connexion au serveur'
       showPaymentError.value = true
     }
   }
