@@ -168,7 +168,12 @@ export const useDeclarationStore = defineStore('declaration', () => {
       }
       // 423 = envoi programmé : le message est scellé jusqu'à `deliverAt`.
       if (error?.response?.status === 423) {
-        return { unavailable: 'scheduled', deliverAt: error.response.data?.deliverAt }
+        const { deliverAt, serverTime } = error.response.data || {}
+        // Écart serveur/appareil mesuré dès la réponse : l'horloge d'un
+        // téléphone peut être fausse de plusieurs heures.
+        const serverTimestamp = Date.parse(serverTime)
+        const clockOffset = Number.isNaN(serverTimestamp) ? 0 : serverTimestamp - Date.now()
+        return { unavailable: 'scheduled', deliverAt, clockOffset }
       }
       console.error('Error fetching declaration:', error)
       return null

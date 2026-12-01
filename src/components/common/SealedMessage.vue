@@ -31,13 +31,20 @@ const props = defineProps({
   deliverAt: {
     type: String,
     required: true
+  },
+  // Avance de l'horloge du serveur sur celle de l'appareil, en millisecondes.
+  clockOffset: {
+    type: Number,
+    default: 0
   }
 })
 
 const emit = defineEmits(['unlocked'])
 
+const serverNow = () => Date.now() + props.clockOffset
+
 const unlockDate = computed(() => new Date(props.deliverAt))
-const now = ref(Date.now())
+const now = ref(serverNow())
 let tickId = 0
 
 const remaining = computed(() => unlockDate.value.getTime() - now.value)
@@ -61,7 +68,7 @@ const remainingLabel = computed(() => {
 
 onMounted(() => {
   tickId = window.setInterval(() => {
-    now.value = Date.now()
+    now.value = serverNow()
     if (remaining.value <= 0) {
       window.clearInterval(tickId)
       emit('unlocked')

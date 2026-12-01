@@ -51,7 +51,7 @@
 
         <!-- Envoi programmé : message scellé jusqu'à la date choisie -->
         <div v-else-if="sealedUntil" class="py-8 sm:py-16 px-4">
-          <SealedMessage :deliver-at="sealedUntil" @unlocked="reloadPage" />
+          <SealedMessage :deliver-at="sealedUntil" :clock-offset="sealedClockOffset" @unlocked="reloadPage" />
         </div>
 
         <!-- Declaration Content -->
@@ -430,8 +430,10 @@ const introSkipped = ref(false)
 let introTimeoutId = null
 const loading = ref(true)
 const paymentPending = ref(false)
-// Date ISO de dévoilement d'un envoi programmé (message encore scellé).
+// Date ISO de dévoilement d'un envoi programmé (message encore scellé), et
+// écart d'horloge serveur/appareil qui sert de référence au compte à rebours.
 const sealedUntil = ref('')
+const sealedClockOffset = ref(0)
 const declaration = ref(null)
 const responded = ref(false)
 const showResponseModal = ref(false)
@@ -608,6 +610,7 @@ onMounted(async () => {
 
   if (declaration.value?.unavailable === 'scheduled') {
     sealedUntil.value = declaration.value.deliverAt
+    sealedClockOffset.value = declaration.value.clockOffset
     declaration.value = null
     loading.value = false
     return
