@@ -11,7 +11,7 @@
 
       <div class="ticket-body">
         <p class="kicker">Ticket gagnant garanti</p>
-        <h2 class="title font-fraunces">Le ticket de {{ declaration.recipientName }}</h2>
+        <h2 class="title font-fraunces">{{ title }}</h2>
         <p class="rule" aria-live="polite">
           {{ revealed ? 'Bravo, tu as gratté le gros lot.' : 'Gratte la zone argentée avec ton doigt.' }}
         </p>
@@ -96,6 +96,12 @@ const { stage } = useCanvasStage(canvasEl, {
 })
 
 const emojis = computed(() => props.declaration.emojis || [])
+
+// « Le ticket d'Ornella », « Le ticket de Sarah » : élision devant une voyelle.
+const title = computed(() => {
+  const name = String(props.declaration.recipientName || '').trim()
+  return /^[aeiouyàâäéèêëîïôöùûüœ]/i.test(name) ? `Le ticket d'${name}` : `Le ticket de ${name}`
+})
 
 const serial = computed(() => {
   const id = props.declaration.id
