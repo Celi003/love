@@ -5,13 +5,19 @@ de manière originale et interactive.
 
 ## 🚀 Fonctionnalités
 
-- **11 templates uniques** : Game Over, Playlist Feelings, Swipe Right IRL, Chat Simulation,
-  Graffiti Digital, Quick Vibe, Bestie Alert, Scuse Me, Compliment Pro, Truth or Dare, Birthday Hype
+- **14 templates uniques** : Game Over, Playlist Feelings, Swipe Right IRL, Chat Simulation,
+  Graffiti Digital, Quick Vibe, Bestie Alert, Scuse Me, Compliment Pro, Truth or Dare,
+  Birthday Hype, Ticket à gratter
+- **Édition Fêtes** (du 1er décembre au 10 janvier) : Boule à neige (Noël) et Minuit pile
+  (Nouvel An). Hors saison, ils disparaissent du choix mais les déclarations déjà envoyées
+  restent lisibles. Fenêtres réglables dans `src/utils/seasons.js`
 - **Personnalisation** : message (avec amorces suggérées), musique (bibliothèque ou lien YouTube), emojis
 - **Anonymat réel** : l'identité est filtrée **côté serveur**, pas seulement masquée dans l'UI
 - **Mécaniques virales** : mode Teaser, Secret Match, défi 24h, réactions rapides, thread de réponses
 - **Paiement** : LeekPay (200 F CFA), créé et confirmé côté serveur
-- **Multi-canal** : WhatsApp, email ou lien à partager
+- **Multi-canal** : SMS automatique (TextBee), email ou lien à partager
+- **Envoi programmé** : tout de suite, à Noël ou au Nouvel An à minuit pile, ou à
+  une date choisie. Avant l'heure, le lien affiche un compte à rebours
 - **Réponse gratuite** : le destinataire répond sans payer
 - **Suivi expéditeur** : ouverture, nombre de vues, réponse
 
@@ -67,7 +73,9 @@ src/
 │   ├── common/      # Button, Input, Modal, Toast, AudioPlayer, StatsPanel
 │   ├── creator/     # Les 5 étapes de création
 │   ├── layout/      # Header, Footer
-│   └── templates/   # Les 11 templates de déclaration
+│   └── templates/   # Les 14 templates, registry.js (chargement à la demande)
+│                    # et effects/ (neige, feu d'artifice, pellicule à gratter)
+├── composables/     # useCanvasStage (canvas HiDPI + boucle), useReducedMotion
 ├── pages/           # Home, CreateDeclaration, ViewDeclaration
 ├── router/          # Vue Router
 ├── services/        # api.js (Django), payment.js (LeekPay via le backend)
@@ -119,7 +127,7 @@ Couleurs et polices dans `tailwind.config.js`. Conventions dans `src/assets/main
 ## 📱 Responsive
 
 Mobile-first : la valeur de base cible le mobile, `sm:` / `md:` agrandissent.
-Les 11 templates sont testés jusqu'à 360px de large — c'est l'écran que voit
+Les 14 templates sont testés jusqu'à 360px de large : c'est l'écran que voit
 le destinataire, il est prioritaire.
 
 ## ♿ Accessibilité

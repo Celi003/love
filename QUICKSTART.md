@@ -139,12 +139,8 @@ est actif : le serveur retire l'identité de la réponse HTTP.
 
 ## Déploiement
 
-**Frontend (Vercel)** — connecter le repo, configurer les variables
-d'environnement. `vercel.json` gère déjà les rewrites SPA.
-
-**Backend (Render / Railway)** — `build.sh` installe les dépendances et applique
-les migrations. Configurer toutes les variables d'environnement sur la
-plateforme.
+Le guide pas à pas (Render, Supabase, cron, Vercel) est dans
+`../shoot/README.md`, section « Déploiement ».
 
 ---
 

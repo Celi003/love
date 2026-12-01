@@ -278,7 +278,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useDeclarationStore } from '@/stores/declaration'
-import { MESSAGE_STARTERS, MUSIC_OPTIONS, getTemplateType } from '@/utils/constants'
+import { EMOJI_SUGGESTIONS, MESSAGE_STARTERS, MUSIC_OPTIONS, getTemplateType } from '@/utils/constants'
 import { validateMessage, validateRecipientName } from '@/utils/validation'
 import Input from '@/components/common/Input.vue'
 import Button from '@/components/common/Button.vue'
@@ -290,7 +290,10 @@ const declaration = computed(() => store.currentDeclaration)
 
 const musicOptions = MUSIC_OPTIONS
 
-const popularEmojis = ['❤️', '💕', '💘', '💖', '💗', '💓', '💞', '💝', '🌹', '🌺', '✨', '⭐', '💫', '🎵', '🎶', '😍', '🥰', '😘']
+const popularEmojis = computed(() => {
+  const type = getTemplateType(declaration.value.template)
+  return EMOJI_SUGGESTIONS[type] || EMOJI_SUGGESTIONS.default
+})
 
 const errors = ref({
   senderName: '',

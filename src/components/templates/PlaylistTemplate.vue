@@ -28,9 +28,9 @@
             v-for="i in 20"
             :key="i"
             class="w-1 bg-white/60 rounded-full animate-equalizer"
-            :class="i > 12 ? 'hidden sm:block' : ''"
+            :class="[i > 12 ? 'hidden sm:block' : '', { 'is-paused': !playing }]"
             :style="{
-              height: `${20 + Math.random() * 40}px`,
+              height: `${barHeight(i)}px`,
               animationDelay: `${i * 0.1}s`
             }"
           ></div>
@@ -143,7 +143,17 @@ const props = defineProps({
 })
 
 const currentTrack = ref(0)
-const playing = ref(false)
+const playing = ref(true)
+
+// Valeurs déterministes : un Math.random() dans le rendu faisait sauter
+// l'égaliseur et les durées à chaque clic sur une piste.
+function barHeight(index) {
+  return 20 + ((index * 37) % 40)
+}
+
+function fakeDuration(index) {
+  return `${3 + ((index * 7) % 3)}:${String((index * 23 + 11) % 60).padStart(2, '0')}`
+}
 
 // Générer des "tracks" à partir du message
 const tracks = computed(() => {
@@ -162,7 +172,7 @@ const tracks = computed(() => {
   return reasons.map((reason, i) => ({
     title: reason.substring(0, 50) + (reason.length > 50 ? '...' : ''),
     artist: 'Raison #' + (i + 1),
-    duration: `${3 + Math.floor(Math.random() * 3)}:${String(Math.floor(Math.random() * 60)).padStart(2, '0')}`
+    duration: fakeDuration(i)
   }))
 })
 
@@ -202,5 +212,9 @@ function previousTrack() {
 
 .animate-equalizer {
   animation: equalizer 1s ease-in-out infinite;
+}
+
+.animate-equalizer.is-paused {
+  animation-play-state: paused;
 }
 </style>

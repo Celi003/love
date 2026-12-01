@@ -35,30 +35,31 @@
         <h3 class="text-xl font-bold mb-6">📤 Mode d'envoi</h3>
 
         <div class="space-y-4">
-          <!-- WhatsApp -->
+          <!-- SMS -->
           <label 
             class="flex items-center p-4 rounded-xl cursor-pointer transition-all"
-            :class="contactType === 'whatsapp' ? 'bg-green-500/20 border-2 border-green-500' : 'bg-white/5 border-2 border-transparent hover:bg-white/10'"
+            :class="contactType === 'sms' ? 'bg-green-500/20 border-2 border-green-500' : 'bg-white/5 border-2 border-transparent hover:bg-white/10'"
           >
             <input 
               type="radio" 
               v-model="contactType" 
-              value="whatsapp"
+              value="sms"
               class="mr-4"
             />
             <div class="flex-1">
               <div class="flex items-center space-x-2 mb-2">
-                <span class="text-2xl">📱</span>
+                <span class="text-2xl" aria-hidden="true">📱</span>
                 <div>
-                  <span class="font-bold">WhatsApp</span>
+                  <span class="font-bold">SMS</span>
                   <span class="ml-2 text-xs bg-green-500 text-white px-2 py-1 rounded-full">⚡ Automatique</span>
                 </div>
               </div>
-              <p class="text-sm text-gray-400 mb-2">Message direct dans WhatsApp</p>
+              <p class="text-sm text-gray-400 mb-2">On lui envoie le lien par SMS dès que ton paiement est validé</p>
               <Input
-                v-if="contactType === 'whatsapp'"
+                v-if="contactType === 'sms'"
                 v-model="declaration.recipientContact"
-                placeholder="+229 XX XX XX XX"
+                type="tel"
+                placeholder="+229 01 XX XX XX XX"
                 :error="errors.contact"
               />
             </div>
@@ -117,6 +118,52 @@
         </div>
       </div>
 
+      <!-- Envoi programmé -->
+      <fieldset class="card">
+        <legend class="sr-only">Moment de l'envoi</legend>
+        <h3 class="text-xl font-bold mb-2" aria-hidden="true">⏰ Quand l'envoyer ?</h3>
+        <p class="text-sm text-gray-400 mb-5">{{ scheduleHint }}</p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label
+            v-for="option in scheduleOptions"
+            :key="option.id"
+            class="flex items-start gap-3 p-4 rounded-xl cursor-pointer transition-all border-2"
+            :class="scheduleChoice === option.id
+              ? 'bg-violet-electric/15 border-violet-electric'
+              : 'bg-white/5 border-transparent hover:bg-white/10'"
+          >
+            <input v-model="scheduleChoice" type="radio" name="schedule" :value="option.id" class="mt-1 accent-violet-electric" />
+            <span class="flex-1">
+              <span class="flex flex-wrap items-center gap-2 font-bold">
+                <span aria-hidden="true">{{ option.icon }}</span>
+                {{ option.label }}
+                <span
+                  v-if="option.suggested"
+                  class="text-[10px] uppercase tracking-widest bg-orange-coral text-dark-bg px-2 py-0.5 rounded-full"
+                >
+                  Conseillé
+                </span>
+              </span>
+              <span v-if="option.detail" class="block text-sm text-gray-400 mt-1">{{ option.detail }}</span>
+            </span>
+          </label>
+        </div>
+
+        <div v-if="scheduleChoice === 'custom'" class="mt-4">
+          <label for="custom-schedule" class="block text-sm font-semibold mb-2">Date et heure (heure de ton téléphone)</label>
+          <input
+            id="custom-schedule"
+            v-model="customSchedule"
+            type="datetime-local"
+            class="input-field w-full [color-scheme:dark]"
+            :min="customBounds.min"
+            :max="customBounds.max"
+          />
+          <p v-if="errors.schedule" class="text-sm text-red-400 mt-2" role="alert">{{ errors.schedule }}</p>
+        </div>
+      </fieldset>
+
       <!-- Email de retour -->
       <div class="card">
         <h3 class="text-xl font-bold mb-4">📧 Ton email de retour</h3>
@@ -134,12 +181,12 @@
       <!-- Numéro de téléphone pour paiement -->
       <div class="card">
         <h3 class="text-xl font-bold mb-4">📱 Ton numéro de téléphone</h3>
-        <p class="text-sm text-gray-400 mb-4">Pour le paiement Mobile Money (requis)</p>
+        <p class="text-sm text-gray-400 mb-4">Pour le paiement Mobile Money, et un SMS quand on te répond</p>
         
         <Input
           v-model="senderPhone"
           type="tel"
-          placeholder="Ex: 66123456"
+          placeholder="Ex : 01 66 12 34 56"
           required
           :error="errors.phone"
         />
@@ -225,10 +272,18 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useDeclarationStore } from '@/stores/declaration'
 import { COURAGE_QUOTES, PRICE } from '@/utils/constants'
 import { validateEmail, validatePhone } from '@/utils/validation'
+import {
+  SCHEDULE_MAX_DAYS,
+  formatScheduleDate,
+  isSchedulable,
+  scheduleBounds,
+  schedulePresets,
+  toDateTimeLocalValue
+} from '@/utils/schedule'
 import { createCheckout } from '@/services/payment'
 import Input from '@/components/common/Input.vue'
 import Button from '@/components/common/Button.vue'
@@ -253,7 +308,60 @@ const senderPhone = ref('')
 const errors = ref({
   contact: '',
   email: '',
-  phone: ''
+  phone: '',
+  schedule: ''
+})
+
+// --- Envoi programmé ---
+const presets = schedulePresets()
+
+const SCHEDULE_HINTS = {
+  sms: 'Le SMS part au moment choisi. Avant, le lien affiche un compte à rebours.',
+  email: 'L\'email part au moment choisi. Avant, le lien affiche un compte à rebours.',
+  link: 'Le lien ne s\'ouvre qu\'au moment choisi. Avant, il affiche un compte à rebours.'
+}
+
+function initialScheduleChoice() {
+  const current = declaration.value.deliverAt
+  if (!current) return 'now'
+  const preset = presets.find((p) => p.date.getTime() === new Date(current).getTime())
+  return preset ? preset.id : 'custom'
+}
+
+const scheduleChoice = ref(initialScheduleChoice())
+const customSchedule = ref(
+  scheduleChoice.value === 'custom' ? toDateTimeLocalValue(new Date(declaration.value.deliverAt)) : ''
+)
+
+const scheduleOptions = computed(() => [
+  { id: 'now', icon: '⚡', label: 'Tout de suite', detail: 'Dès que ton paiement est validé' },
+  ...presets.map((preset) => ({
+    id: preset.id,
+    icon: preset.icon,
+    label: preset.label,
+    detail: formatScheduleDate(preset.date),
+    suggested: preset.suits.includes(declaration.value.template)
+  })),
+  { id: 'custom', icon: '📅', label: 'À une date précise', detail: 'Un anniversaire, un rendez-vous…' }
+])
+
+const scheduleHint = computed(() => SCHEDULE_HINTS[contactType.value] || SCHEDULE_HINTS.link)
+
+const customBounds = computed(() => {
+  const { min, max } = scheduleBounds()
+  return { min: toDateTimeLocalValue(min), max: toDateTimeLocalValue(max) }
+})
+
+const chosenDate = computed(() => {
+  if (scheduleChoice.value === 'custom') {
+    return customSchedule.value ? new Date(customSchedule.value) : null
+  }
+  return presets.find((p) => p.id === scheduleChoice.value)?.date ?? null
+})
+
+watch(chosenDate, (date) => {
+  const valid = date && !Number.isNaN(date.getTime())
+  declaration.value.deliverAt = valid ? date.toISOString() : null
 })
 
 const toast = ref({
@@ -294,10 +402,16 @@ function validateForm() {
   errors.value = {
     contact: '',
     email: '',
-    phone: ''
+    phone: '',
+    schedule: ''
   }
 
   let isValid = true
+
+  if (scheduleChoice.value === 'custom' && !isSchedulable(chosenDate.value)) {
+    errors.value.schedule = `Choisis un moment entre dans 10 minutes et dans ${SCHEDULE_MAX_DAYS} jours.`
+    isValid = false
+  }
 
   if (!validateEmail(declaration.value.senderEmail)) {
     errors.value.email = 'Email invalide'
@@ -305,7 +419,7 @@ function validateForm() {
   }
 
   if (!validatePhone(senderPhone.value)) {
-    errors.value.phone = 'Numéro de téléphone invalide (ex: 66123456)'
+    errors.value.phone = 'Numéro de téléphone invalide (ex : 01 66 12 34 56)'
     isValid = false
   }
 
@@ -314,7 +428,7 @@ function validateForm() {
     isValid = false
   }
 
-  if (contactType.value === 'whatsapp' && !validatePhone(declaration.value.recipientContact)) {
+  if (contactType.value === 'sms' && !validatePhone(declaration.value.recipientContact)) {
     errors.value.contact = 'Numéro de téléphone invalide'
     isValid = false
   }

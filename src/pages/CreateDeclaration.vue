@@ -95,6 +95,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDeclarationStore } from '@/stores/declaration'
 import { handlePaymentReturn, verifyPayment } from '@/services/payment'
+import { availableTemplates } from '@/utils/constants'
 import Header from '@/components/layout/Header.vue'
 import TemplateSelector from '@/components/creator/TemplateSelector.vue'
 import PersonalizationForm from '@/components/creator/PersonalizationForm.vue'
@@ -174,7 +175,19 @@ async function refreshPaymentStatus(attempts = 3) {
 
 // Gérer le retour après paiement LeekPay
 // (LeekPay renvoie sur /create?payment=success|cancelled&declaration=<id>)
+/** Lien `/create?template=snowglobe` (accueil, bandeau saisonnier) : style présélectionné. */
+function applyRequestedTemplate() {
+  const requested = route.query.template
+  if (!availableTemplates().some((template) => template.id === requested)) return
+
+  store.currentDeclaration.template = requested
+  store.setStep(1)
+  router.replace({ path: '/create' })
+}
+
 onMounted(async () => {
+  if (!route.query.payment) applyRequestedTemplate()
+
   const paymentReturn = handlePaymentReturn()
 
   if (route.query.payment === 'cancelled') {

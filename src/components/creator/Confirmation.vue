@@ -11,38 +11,52 @@
         </div>
       </div>
 
-      <h2 class="text-5xl font-bold mb-4">
-        Déclaration envoyée avec succès !
+      <h2 class="text-3xl sm:text-5xl font-bold mb-4">
+        {{ scheduledLabel ? 'Déclaration programmée !' : 'Déclaration envoyée avec succès !' }}
       </h2>
 
-      <p class="text-2xl text-gray-300 mb-8">
-        💌 <strong>{{ declaration.recipientName }}</strong> 
-        <span v-if="declaration.contactType === 'whatsapp'">a reçu ton message sur WhatsApp !</span>
+      <p class="text-xl sm:text-2xl text-gray-300 mb-8">
+        💌 <strong>{{ declaration.recipientName }}</strong>
+        <span v-if="scheduledLabel">la découvrira le {{ scheduledLabel }}</span>
+        <span v-else-if="isPhone">va recevoir ton message par SMS !</span>
         <span v-else-if="declaration.contactType === 'email'">a reçu ton message par email !</span>
         <span v-else>va recevoir ton message</span>
       </p>
     </div>
 
+    <!-- Envoi programmé -->
+    <div v-if="scheduledLabel" class="max-w-2xl mx-auto">
+      <div class="card border-2 border-orange-coral/60 text-center">
+        <div class="text-5xl mb-3" aria-hidden="true">⏰</div>
+        <p class="text-xl font-bold mb-2">Rendez-vous le {{ scheduledLabel }}</p>
+        <p class="text-sm text-gray-400">
+          <template v-if="isPhone">Le SMS partira tout seul à ce moment-là.</template>
+          <template v-else-if="declaration.contactType === 'email'">L'email partira tout seul à ce moment-là.</template>
+          <template v-else>Tu peux partager le lien dès maintenant : il affichera un compte à rebours jusque-là.</template>
+        </p>
+      </div>
+    </div>
+
     <!-- Success Messages by Contact Type -->
     <div class="max-w-2xl mx-auto">
-      <!-- WhatsApp Success -->
-      <div v-if="declaration.contactType === 'whatsapp'" class="card border-2 border-green-500">
+      <!-- SMS Success -->
+      <div v-if="isPhone && !scheduledLabel" class="card border-2 border-green-500">
         <div class="bg-green-500/20 rounded-xl p-6 text-center">
-          <div class="text-6xl mb-4">✅</div>
+          <div class="text-6xl mb-4" aria-hidden="true">✅</div>
           <p class="text-2xl font-bold text-green-400 mb-3">
-            Message envoyé automatiquement sur WhatsApp !
+            Le lien part par SMS automatiquement
           </p>
           <p class="text-lg text-gray-300 mb-2">
             📱 {{ declaration.recipientContact }}
           </p>
           <p class="text-sm text-gray-400">
-            {{ declaration.recipientName }} va recevoir ton message dans quelques secondes 💚
+            {{ declaration.recipientName }} le reçoit en général en moins d'une minute 💚
           </p>
         </div>
       </div>
 
       <!-- Email Success -->
-      <div v-if="declaration.contactType === 'email'" class="card border-2 border-blue-500">
+      <div v-if="declaration.contactType === 'email' && !scheduledLabel" class="card border-2 border-blue-500">
         <div class="bg-blue-500/20 rounded-xl p-6 text-center">
           <div class="text-6xl mb-4">✅</div>
           <p class="text-2xl font-bold text-blue-400 mb-3">
@@ -95,11 +109,12 @@
           Conseils
         </h3>
         <ul class="space-y-2 text-sm text-gray-300">
-          <li v-if="declaration.contactType === 'whatsapp'">✓ Le message a été envoyé automatiquement sur WhatsApp à {{ declaration.recipientContact }}</li>
+          <li v-if="scheduledLabel">✓ Avant le {{ scheduledLabel }}, le lien affiche un compte à rebours</li>
+          <li v-else-if="isPhone">✓ Le lien est envoyé automatiquement par SMS au {{ declaration.recipientContact }}</li>
           <li v-else-if="declaration.contactType === 'email'">✓ L'email a été envoyé automatiquement à {{ declaration.recipientContact }}</li>
           <li v-else>✓ Partage le lien copié par le canal de ton choix</li>
           <li>✓ {{ declaration.recipientName }} pourra répondre gratuitement</li>
-          <li>✓ Tu recevras sa réponse à <strong>{{ declaration.senderEmail }}</strong></li>
+          <li>✓ Tu recevras sa réponse à <strong>{{ declaration.senderEmail }}</strong>, avec un SMS pour te prévenir</li>
           <li>✓ Le lien reste accessible pour toujours</li>
         </ul>
       </div>
@@ -236,6 +251,7 @@ import { useRouter } from 'vue-router'
 import { useDeclarationStore } from '@/stores/declaration'
 import { fetchDeclarationStatus } from '@/services/api'
 import { getShareUrl, copyToClipboard } from '@/utils/formatters'
+import { formatScheduleDate } from '@/utils/schedule'
 import confetti from 'canvas-confetti'
 import Button from '@/components/common/Button.vue'
 import Toast from '@/components/common/Toast.vue'
@@ -243,6 +259,14 @@ import Toast from '@/components/common/Toast.vue'
 const router = useRouter()
 const store = useDeclarationStore()
 const declaration = computed(() => store.currentDeclaration)
+// `whatsapp` : déclarations créées avant le passage au SMS automatique.
+const isPhone = computed(() => ['sms', 'whatsapp'].includes(declaration.value.contactType))
+
+// Envoi programmé encore à venir : libellé lisible, sinon chaîne vide.
+const scheduledLabel = computed(() => {
+  const deliverAt = declaration.value.deliverAt && new Date(declaration.value.deliverAt)
+  return deliverAt && deliverAt > new Date() ? formatScheduleDate(deliverAt) : ''
+})
 
 const copied = ref(false)
 const toast = ref({
@@ -277,7 +301,6 @@ const statusData = ref({
 
 let statusIntervalId = null
 let confettiTimeoutId = null
-let whatsappToastId = null
 
 const prefersReducedMotion = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -293,16 +316,6 @@ onMounted(async () => {
     }, 1000)
   }
 
-  if (declaration.value.contactType === 'whatsapp') {
-    whatsappToastId = setTimeout(() => {
-      toast.value = {
-        show: true,
-        message: '📱 N\'oublie pas d\'envoyer le lien via WhatsApp !',
-        type: 'info'
-      }
-    }, 2000)
-  }
-
   await refreshStatus()
   statusIntervalId = window.setInterval(refreshStatus, 30000)
 })
@@ -310,7 +323,6 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   if (statusIntervalId) window.clearInterval(statusIntervalId)
   if (confettiTimeoutId) clearTimeout(confettiTimeoutId)
-  if (whatsappToastId) clearTimeout(whatsappToastId)
 })
 
 async function refreshStatus() {

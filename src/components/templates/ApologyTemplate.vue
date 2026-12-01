@@ -2,14 +2,9 @@
   <div class="template-container bg-gradient-to-br from-gray-600/10 via-dark-secondary to-dark-bg rounded-3xl p-6 sm:p-8 border-4 border-gray-medium/60 overflow-hidden relative min-h-[400px] shadow-2xl">
     <!-- Floating tear/rain particles -->
     <div class="absolute inset-0 opacity-20 pointer-events-none overflow-hidden">
-      <div v-for="i in 12" :key="i" 
+      <div v-for="(drop, i) in drops" :key="i"
            class="absolute text-3xl"
-           :style="{ 
-             left: `${Math.random() * 100}%`, 
-             top: `${Math.random() * 100}%`,
-             animation: `drift ${5 + Math.random() * 3}s linear infinite`,
-             animationDelay: `${Math.random() * 2}s`
-           }">
+           :style="drop">
         💧
       </div>
     </div>
@@ -92,6 +87,18 @@ defineProps({
   declaration: {
     type: Object,
     required: true
+  },
+  previewMode: {
+    type: Boolean,
+    default: false
   }
 })
+
+// Positions tirées une seule fois : dans le rendu, elles sautaient à chaque mise à jour.
+const drops = Array.from({ length: 12 }, () => ({
+  left: `${Math.random() * 100}%`,
+  top: `${Math.random() * 100}%`,
+  animation: `drift ${5 + Math.random() * 3}s linear infinite`,
+  animationDelay: `${Math.random() * 2}s`
+}))
 </script>

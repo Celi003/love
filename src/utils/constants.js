@@ -1,5 +1,7 @@
 // Constantes de l'application
 
+import { isSeasonActive } from './seasons'
+
 // Adresse de contact affichée (et réellement utilisée dans les mailto:)
 export const CONTACT_EMAIL = 'infinitysoft074@gmail.com'
 
@@ -91,11 +93,41 @@ export const TEMPLATES = [
     id: 'birthday',
     name: 'Birthday Hype',
     icon: '🎂',
-    description: 'Pour souhaiter un anniversaire (stylé)',
+    description: 'Des bougies à souffler pour découvrir le message',
     color: 'from-pink-500 to-violet-electric',
     type: 'birthday'
+  },
+  {
+    id: 'scratch',
+    name: 'Ticket à gratter',
+    icon: '🪙',
+    description: 'Gratte la pellicule argentée, le message est le gros lot',
+    color: 'from-amber-400 to-rose-500'
+  },
+  {
+    id: 'snowglobe',
+    name: 'Boule à neige',
+    icon: '❄️',
+    description: 'Secoue la boule : quand la neige retombe, ta carte de Noël apparaît',
+    color: 'from-emerald-800 to-rose-800',
+    type: 'christmas',
+    season: 'fetes'
+  },
+  {
+    id: 'midnight',
+    name: 'Minuit pile',
+    icon: '🥂',
+    description: 'Compte à rebours, feu d\'artifice et l\'année qui bascule',
+    color: 'from-slate-900 to-amber-500',
+    type: 'newyear',
+    season: 'fetes'
   }
 ]
+
+/** Templates proposés à la création à une date donnée (saisons comprises). */
+export function availableTemplates(date = new Date()) {
+  return TEMPLATES.filter((t) => !t.season || isSeasonActive(t.season, date))
+}
 
 // Options musicales (musiques libres de droits)
 export const MUSIC_OPTIONS = [
@@ -198,7 +230,7 @@ export const MESSAGE_STARTERS = {
   ],
   friendship: [
     "{name}, je te le dis rarement, mais tu comptes énormément pour moi.",
-    "Merci d'être là. Vraiment. Pas juste quand c'est facile — tout le temps.",
+    "Merci d'être là. Vraiment. Pas juste quand c'est facile : tout le temps.",
     "On ne choisit pas sa famille, mais on choisit ses amis. Et je te choisirais encore mille fois."
   ],
   apology: [
@@ -219,7 +251,28 @@ export const MESSAGE_STARTERS = {
     "Joyeux anniversaire {name} ! Une année de plus, et toujours la même personne géniale.",
     "{name}, je te souhaite une année à la hauteur de ce que tu apportes aux autres.",
     "Bon anniversaire ! Profite bien de ta journée, tu la mérites."
+  ],
+  christmas: [
+    "Joyeux Noël {name} ! Cette année, mon plus beau cadeau, c'est de t'avoir dans ma vie.",
+    "{name}, pas besoin de sapin pour que je pense à toi. Mais Noël me donne une bonne excuse pour te le dire.",
+    "Je ne sais pas ce que le Père Noël t'apporte, alors je t'envoie au moins ces quelques mots, {name}."
+  ],
+  newyear: [
+    "Bonne année {name} ! Je te souhaite douze mois aussi lumineux que toi.",
+    "{name}, s'il y a une résolution que je tiens cette année, c'est de te dire enfin ce que je ressens.",
+    "Nouvelle année, même évidence : je suis heureux(se) de t'avoir. Bonne année {name} !"
   ]
+}
+
+/**
+ * Emojis suggérés selon l'occasion : des cœurs pour une carte de Noël, ça
+ * marche, mais un sapin et des flocons, c'est mieux.
+ */
+export const EMOJI_SUGGESTIONS = {
+  default: ['❤️', '💕', '💘', '💖', '💗', '💓', '💞', '💝', '🌹', '🌺', '✨', '⭐', '💫', '🎵', '🎶', '😍', '🥰', '😘'],
+  christmas: ['🎄', '🎁', '❄️', '⛄', '🌟', '🔔', '🦌', '🍪', '🕯️', '❤️', '✨', '🥰'],
+  newyear: ['🥂', '🍾', '🎆', '🎇', '✨', '🎉', '🕛', '🌟', '💫', '❤️', '🙌', '😘'],
+  birthday: ['🎂', '🎈', '🎁', '🎉', '🥳', '🕯️', '✨', '💖', '🌟', '🍰', '🎊', '😘']
 }
 
 /**

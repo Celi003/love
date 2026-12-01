@@ -22,7 +22,8 @@ function emptyDeclaration() {
     youtubeUrl: '',
     media: null,
     emojis: [],
-    contactType: 'whatsapp', // whatsapp, email, link
+    contactType: 'sms', // sms, email, link
+    deliverAt: null, // ISO : envoi programmé, null = dès le paiement
     recipientContact: '',
     senderEmail: '',
     ownerToken: '',
@@ -49,8 +50,12 @@ function loadDraft() {
       return null
     }
 
+    const declaration = { ...emptyDeclaration(), ...draft.declaration }
+    // Brouillon antérieur au passage au SMS automatique.
+    if (declaration.contactType === 'whatsapp') declaration.contactType = 'sms'
+
     return {
-      declaration: { ...emptyDeclaration(), ...draft.declaration },
+      declaration,
       step: draft.step >= 1 && draft.step <= 4 ? draft.step : 1
     }
   } catch {
@@ -110,7 +115,6 @@ export const useDeclarationStore = defineStore('declaration', () => {
       const result = await createDeclaration(currentDeclaration.value)
       currentDeclaration.value.id = result.id
       currentDeclaration.value.createdAt = new Date().toISOString()
-      currentDeclaration.value.whatsappUrl = result.whatsappUrl // Pour ouvrir WhatsApp automatiquement
       // Jeton de suivi : seul l'expéditeur peut consulter le statut.
       currentDeclaration.value.ownerToken = result.ownerToken || ''
       currentDeclaration.value.paymentStatus = result.paymentStatus || 'pending'
@@ -161,6 +165,10 @@ export const useDeclarationStore = defineStore('declaration', () => {
       // 402 = créée mais paiement non confirmé : ce n'est pas un lien invalide.
       if (error?.response?.status === 402) {
         return { unavailable: 'payment' }
+      }
+      // 423 = envoi programmé : le message est scellé jusqu'à `deliverAt`.
+      if (error?.response?.status === 423) {
+        return { unavailable: 'scheduled', deliverAt: error.response.data?.deliverAt }
       }
       console.error('Error fetching declaration:', error)
       return null

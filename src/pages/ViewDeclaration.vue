@@ -49,6 +49,11 @@
           </Button>
         </div>
 
+        <!-- Envoi programmé : message scellé jusqu'à la date choisie -->
+        <div v-else-if="sealedUntil" class="py-8 sm:py-16 px-4">
+          <SealedMessage :deliver-at="sealedUntil" @unlocked="reloadPage" />
+        </div>
+
         <!-- Declaration Content -->
         <template v-else-if="declaration">
           <!-- Music Player -->
@@ -412,17 +417,8 @@ import Input from '@/components/common/Input.vue'
 import Modal from '@/components/common/Modal.vue'
 import Toast from '@/components/common/Toast.vue'
 import Footer from '@/components/layout/Footer.vue'
-import GameOverTemplate from '@/components/templates/GameOverTemplate.vue'
-import PlaylistTemplate from '@/components/templates/PlaylistTemplate.vue'
-import SwipeRightTemplate from '@/components/templates/SwipeRightTemplate.vue'
-import ChatTemplate from '@/components/templates/ChatTemplate.vue'
-import GraffitiTemplate from '@/components/templates/GraffitiTemplate.vue'
-import QuickVibeTemplate from '@/components/templates/QuickVibeTemplate.vue'
-import FriendTemplate from '@/components/templates/FriendTemplate.vue'
-import ApologyTemplate from '@/components/templates/ApologyTemplate.vue'
-import ComplimentProTemplate from '@/components/templates/ComplimentProTemplate.vue'
-import TruthDareTemplate from '@/components/templates/TruthDareTemplate.vue'
-import BirthdayTemplate from '@/components/templates/BirthdayTemplate.vue'
+import SealedMessage from '@/components/common/SealedMessage.vue'
+import { resolveTemplate } from '@/components/templates/registry'
 
 const route = useRoute()
 const router = useRouter()
@@ -434,6 +430,8 @@ const introSkipped = ref(false)
 let introTimeoutId = null
 const loading = ref(true)
 const paymentPending = ref(false)
+// Date ISO de dévoilement d'un envoi programmé (message encore scellé).
+const sealedUntil = ref('')
 const declaration = ref(null)
 const responded = ref(false)
 const showResponseModal = ref(false)
@@ -585,21 +583,7 @@ const secretMatchRetryAfterText = computed(() => {
 
 const templateComponent = computed(() => {
   if (!declaration.value) return null
-  
-  const templates = {
-    'game': GameOverTemplate,
-    'playlist': PlaylistTemplate,
-    'swipe': SwipeRightTemplate,
-    'chat': ChatTemplate,
-    'graffiti': GraffitiTemplate,
-    'quick': QuickVibeTemplate,
-    'friend': FriendTemplate,
-    'apology': ApologyTemplate,
-    'pro': ComplimentProTemplate,
-    'truthdare': TruthDareTemplate,
-    'birthday': BirthdayTemplate
-  }
-  return templates[declaration.value.template] || QuickVibeTemplate
+  return resolveTemplate(declaration.value.template)
 })
 
 onMounted(async () => {
@@ -617,6 +601,13 @@ onMounted(async () => {
   // Déclaration créée mais paiement non confirmé : état distinct du 404.
   if (declaration.value?.unavailable === 'payment') {
     paymentPending.value = true
+    declaration.value = null
+    loading.value = false
+    return
+  }
+
+  if (declaration.value?.unavailable === 'scheduled') {
+    sealedUntil.value = declaration.value.deliverAt
     declaration.value = null
     loading.value = false
     return

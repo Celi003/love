@@ -9,7 +9,7 @@
           <!-- Animation Background -->
           <div class="absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
             <div class="floating-hearts">
-              <span class="heart" v-for="i in 20" :key="i" :style="getHeartStyle(i)">💘</span>
+              <span v-for="(style, i) in heartStyles" :key="i" class="heart" :style="style">💘</span>
             </div>
           </div>
 
@@ -76,6 +76,35 @@
         </div>
       </section>
 
+      <!-- Édition saisonnière (n'apparaît que pendant sa fenêtre) -->
+      <section v-if="seasonalTemplates.length" class="container mx-auto px-4 mb-20" aria-labelledby="season-title">
+        <div class="festive-band">
+          <div>
+            <p class="festive-eyebrow">{{ season.label }} · {{ season.endLabel }}</p>
+            <h2 id="season-title" class="font-fraunces font-normal text-3xl md:text-5xl leading-tight mb-4">
+              Noël et le Nouvel An ont <em>leur</em> carte
+            </h2>
+            <p class="text-base md:text-lg opacity-80 max-w-xl">
+              Une boule à neige à secouer, un compte à rebours jusqu'à minuit.
+              Tu choisis, tu écris, et la magie fait le reste.
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-3 self-center">
+            <router-link
+              v-for="template in seasonalTemplates"
+              :key="template.id"
+              :to="{ path: '/create', query: { template: template.id } }"
+              class="festive-chip"
+            >
+              <span class="text-2xl" aria-hidden="true">{{ template.icon }}</span>
+              <span class="flex-1 font-semibold">{{ template.name }}</span>
+              <span aria-hidden="true">→</span>
+            </router-link>
+          </div>
+        </div>
+      </section>
+
       <!-- How It Works -->
       <section class="container mx-auto px-4 mb-20">
         <h2 class="text-4xl font-bold text-center mb-12">
@@ -115,7 +144,7 @@
             :key="template.id"
             type="button"
             class="card card-interactive group text-left"
-            @click="$router.push('/create')"
+            @click="$router.push({ path: '/create', query: { template: template.id } })"
           >
             <div class="text-5xl mb-4 group-hover:scale-110 transition-transform" aria-hidden="true">
               {{ template.icon }}
@@ -189,17 +218,20 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import Header from '@/components/layout/Header.vue'
 import Footer from '@/components/layout/Footer.vue'
 import Button from '@/components/common/Button.vue'
-import { TEMPLATES } from '@/utils/constants'
+import { availableTemplates } from '@/utils/constants'
+import { SEASONS } from '@/utils/seasons'
 import { fetchStats } from '@/services/api'
 import { normalizeStats, formatCount } from '@/utils/stats'
 
-const templates = TEMPLATES
+const templates = availableTemplates()
+const seasonalTemplates = templates.filter((template) => template.season)
+const season = seasonalTemplates.length ? SEASONS[seasonalTemplates[0].season] : null
 
 const steps = [
   {
     icon: '🎨',
     title: 'Choisis ton style',
-    description: 'Sélectionne parmi 11 templates uniques'
+    description: `Sélectionne parmi ${templates.length} templates uniques`
   },
   {
     icon: '✍️',
@@ -214,7 +246,7 @@ const steps = [
   {
     icon: '📤',
     title: 'Envoie !',
-    description: 'Par WhatsApp, email ou lien direct'
+    description: 'Par SMS, email ou lien direct'
   }
 ]
 
@@ -254,17 +286,13 @@ async function loadStats() {
   }
 }
 
-function getHeartStyle(index) {
-  const randomX = Math.random() * 100
-  const randomDelay = Math.random() * 5
-  const randomDuration = 3 + Math.random() * 2
-
-  return {
-    left: `${randomX}%`,
-    animationDelay: `${randomDelay}s`,
-    animationDuration: `${randomDuration}s`
-  }
-}
+// Tirées une seule fois : dans le rendu, les cœurs sautaient à chaque
+// actualisation des statistiques.
+const heartStyles = Array.from({ length: 20 }, () => ({
+  left: `${Math.random() * 100}%`,
+  animationDelay: `${Math.random() * 5}s`,
+  animationDuration: `${3 + Math.random() * 2}s`
+}))
 </script>
 
 <style scoped>
@@ -281,6 +309,54 @@ function getHeartStyle(index) {
 
 .animate-fade-in {
   animation: fade-in 1s ease-out;
+}
+
+.festive-band {
+  display: grid;
+  gap: 2rem;
+  padding: 2rem;
+  border-radius: 1.75rem;
+  color: #f4ecdd;
+  border: 1px solid rgba(227, 182, 91, 0.35);
+  background:
+    radial-gradient(1.5px 1.5px at 8% 20%, #fff, transparent),
+    radial-gradient(2px 2px at 22% 70%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 35% 35%, #fff, transparent),
+    radial-gradient(60% 80% at 100% 100%, rgba(200, 155, 60, 0.35), transparent 70%),
+    linear-gradient(110deg, #0b1f1a 0%, #17463a 42%, #141c3d 62%, #0a0f24 100%);
+}
+
+@media (min-width: 768px) {
+  .festive-band {
+    grid-template-columns: 1.5fr 1fr;
+    padding: 3rem;
+  }
+}
+
+.festive-eyebrow {
+  margin-bottom: 0.75rem;
+  font-family: 'Space Grotesk', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: #e3b65b;
+}
+
+.festive-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.9rem 1.25rem;
+  border-radius: 999px;
+  border: 1px solid rgba(242, 212, 155, 0.4);
+  background: rgba(255, 255, 255, 0.06);
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.festive-chip:hover {
+  color: #0a0f24;
+  background: #f2d49b;
+  transform: translateX(4px);
 }
 
 .floating-hearts {

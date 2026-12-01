@@ -62,37 +62,12 @@ import { computed } from 'vue'
 import { useDeclarationStore } from '@/stores/declaration'
 import Button from '@/components/common/Button.vue'
 import AudioPlayer from '@/components/common/AudioPlayer.vue'
-import GameOverTemplate from '@/components/templates/GameOverTemplate.vue'
-import PlaylistTemplate from '@/components/templates/PlaylistTemplate.vue'
-import SwipeRightTemplate from '@/components/templates/SwipeRightTemplate.vue'
-import ChatTemplate from '@/components/templates/ChatTemplate.vue'
-import GraffitiTemplate from '@/components/templates/GraffitiTemplate.vue'
-import QuickVibeTemplate from '@/components/templates/QuickVibeTemplate.vue'
-import FriendTemplate from '@/components/templates/FriendTemplate.vue'
-import ApologyTemplate from '@/components/templates/ApologyTemplate.vue'
-import ComplimentProTemplate from '@/components/templates/ComplimentProTemplate.vue'
-import TruthDareTemplate from '@/components/templates/TruthDareTemplate.vue'
-import BirthdayTemplate from '@/components/templates/BirthdayTemplate.vue'
+import { resolveTemplate } from '@/components/templates/registry'
 
-const emit = defineEmits(['next', 'previous'])
+defineEmits(['next', 'previous'])
 
 const store = useDeclarationStore()
 const declaration = computed(() => store.currentDeclaration)
 
-const templateComponent = computed(() => {
-  const templates = {
-    'game': GameOverTemplate,
-    'playlist': PlaylistTemplate,
-    'swipe': SwipeRightTemplate,
-    'chat': ChatTemplate,
-    'graffiti': GraffitiTemplate,
-    'quick': QuickVibeTemplate,
-    'friend': FriendTemplate,
-    'apology': ApologyTemplate,
-    'pro': ComplimentProTemplate,
-    'truthdare': TruthDareTemplate,
-    'birthday': BirthdayTemplate
-  }
-  return templates[declaration.value.template] || QuickVibeTemplate
-})
+const templateComponent = computed(() => resolveTemplate(declaration.value.template))
 </script>
